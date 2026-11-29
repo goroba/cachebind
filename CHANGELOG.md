@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-11-30
+
+### Changed
+
+- `docs/distributed_lock.md` uses a singleton cron across replicas example.
+- `docs/write-back-caching.md` adds a multi-instance flush section with an async lock around `snapshot`.
+- `README.md` distributed-lock recipe blurb matches the updated doc.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
@@ -122,6 +130,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional serializers on index actions; `NoopSerializer`.
 - Write-back caching documentation example.
 
+[1.5.1]: https://github.com/goroba/cachebind/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/goroba/cachebind/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/goroba/cachebind/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/goroba/cachebind/compare/v1.2.1...v1.3.0

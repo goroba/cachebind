@@ -144,4 +144,4 @@ pytest
 - [Trie (Prefix Tree)](https://github.com/goroba/cachebind/blob/main/docs/trie.md) — city names in a Redis Search trie, with cities loaded from Postgres on search
 - [Write-Back Caching Example](https://github.com/goroba/cachebind/blob/main/docs/write-back-caching.md) — collect last-visit times, then save them to the database
 - [Cache Stampede/Thundering Herd: Coordinated Fill With Lease Get](https://github.com/goroba/cachebind/blob/main/docs/lease_get.md) — one origin load per cache miss under load
-- [Distributed Lock](https://github.com/goroba/cachebind/blob/main/docs/distributed_lock.md) — one last-visit flush at a time, held as a field of a Redis hash
+- [Distributed Lock](https://github.com/goroba/cachebind/blob/main/docs/distributed_lock.md) — one scheduled job per tick across app replicas, held as a field of a Redis hash

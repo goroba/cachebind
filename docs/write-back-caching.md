@@ -56,6 +56,27 @@ If a save fails inside the block, the context manager does not drop the snapshot
 
 `drop` deletes only the snapshot. It does not touch `last_visits`, and it does not change the registry.
 
-When more than one process runs this job, take the lock `flush:last_visits` first so only one snapshot runs. The [distributed lock](distributed_lock.md) article shows that keeper, the TTL, and what the other processes do when they lose.
-
 A string storage cannot do this. It keeps a separate Redis key for each id, so `snapshot`, `iter`, and `drop` raise `NotImplementedError`.
+
+## Multi-instance flush
+
+Several workers can share the same timer. If only one should take a snapshot and run the database save on each tick and the others quit without work, distibuted lock can be an option:
+
+```python
+from uuid import UUID
+
+from cachebind import AsyncKeyValueLockKeeper
+from cachebind.storage import AsyncRedisHashStorage
+
+locks = AsyncKeyValueLockKeeper(storage=AsyncRedisHashStorage(), name="jobs")
+
+async def flush_last_visits() -> None:
+    async with locks.async_lock(client, "flush:last_visits", ttl=120) as acquired:
+        if not acquired:
+            return
+        async with last_visits.snapshot(client) as snapshot:
+            async for user_id, visited_at in snapshot.iter(client):
+                await save_last_visit(UUID(user_id), visited_at)
+```
+
+More details are described in [Distributed Lock](distributed_lock.md).

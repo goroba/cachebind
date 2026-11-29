@@ -6,15 +6,15 @@ Acquire reads the field through the storage. When the field is missing, the keep
 
 `ttl` is a positive number of seconds. `token` is the holder id. `acquire` returns `False` immediately when another holder owns the field. Cachebind does not sleep or retry inside the keeper.
 
-## One flush of last visits
+## Singleton cron across replicas
 
-The write-back guide collects last-visit times and later copies them to the database with `snapshot`. Several processes can run that job on the same timer. Two snapshots at once can save the same visit twice, or drop a snapshot the other flush has not finished. The lock is the job name. The process that takes it runs the flush. The others return.
+Every app instance can run the same scheduled job. An hourly task might scan object storage for orphan uploads and delete them. Without coordination, every replica runs that sweep at once and wastes work while it hammers the same APIs.
 
-`client` is an async Redis client with `decode_responses=True`. `ttl` is long enough for one flush. If that process stops, the field expires and a later tick can run. `last_visits` is the index from the write-back guide.
+Run the job on one replica per tick. Use one lock id for the cron name. Set `ttl` a little below the schedule interval so a crashed holder does not block the next tick for long. For an hourly job, `3300` seconds leaves room before the next hour.
+
+`client` is an async Redis client with `decode_responses=True`.
 
 ```python
-from uuid import UUID
-
 from redis.asyncio import Redis as AsyncRedis
 
 from cachebind import AsyncKeyValueLockKeeper
@@ -23,18 +23,16 @@ from cachebind.storage import AsyncRedisHashStorage
 client = AsyncRedis(decode_responses=True)
 locks = AsyncKeyValueLockKeeper(storage=AsyncRedisHashStorage(), name="jobs")
 
-async def flush_last_visits() -> None:
-    async with locks.async_lock(client, "flush:last_visits", ttl=120) as acquired:
+async def hourly_orphan_upload_sweep() -> None:
+    async with locks.async_lock(client, "cron:orphan-uploads", ttl=3300) as acquired:
         if not acquired:
             return
-        async with last_visits.snapshot(client) as snapshot:
-            async for user_id, visited_at in snapshot.iter(client):
-                await save_last_visit(UUID(user_id), visited_at)
+        await sweep_orphan_uploads()
 ```
 
-The field is `flush:last_visits` on the hash `lock_keeper:jobs`. Omit `token` and `lock` stores a random holder id. Pass `token` when you want a stable id, such as the hostname of this process.
+The field is `cron:orphan-uploads` on the hash `lock_keeper:jobs`. Omit `token` and `async_lock` stores a random holder id. Pass `token` when you want a stable id, such as the hostname of this process.
 
-Sync code uses `KeyValueLockKeeper` with `RedisHashStorage`. The call is not awaited. The block runs the same flush only when this process acquired the lock.
+Sync code uses `KeyValueLockKeeper` with `RedisHashStorage`. The call is not awaited.
 
 ```python
 from redis import Redis
@@ -45,13 +43,13 @@ from cachebind.storage import RedisHashStorage
 client = Redis(decode_responses=True)
 locks = KeyValueLockKeeper(storage=RedisHashStorage(), name="jobs")
 
-def flush_last_visits() -> None:
-    with locks.lock(client, "flush:last_visits", ttl=120) as acquired:
+def hourly_orphan_upload_sweep() -> None:
+    with locks.lock(client, "cron:orphan-uploads", ttl=3300) as acquired:
         if not acquired:
             return
-        # snapshot last_visits and save each time
+        sweep_orphan_uploads()
 ```
 
-If the lock expires while the flush is still inside the block, release leaves the field alone when another token owns it. `release` returns `False` in that case.
+If the lock expires while the sweep is still inside the block, release leaves the field alone when another token owns it. `release` returns `False` in that case.
 
-String storage accepts the same keeper. Each field is then its own Redis key, `lock_keeper:jobs:flush:last_visits`.
+String storage accepts the same keeper. Each field is then its own Redis key, `lock_keeper:jobs:cron:orphan-uploads`.
