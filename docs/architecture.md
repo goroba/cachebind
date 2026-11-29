@@ -7,7 +7,7 @@ Cachebind is organized in layers. Dependencies point downward only.
 | Layer | Package | Role |
 |-------|---------|------|
 | L0 | `cachebind` | Public exports |
-| L1 | `indexes`, `serializers`, `tagging` | Domain APIs (no Redis driver) |
+| L1 | `indexes`, `serializers`, `keepers` | Domain APIs (no Redis driver) |
 | L2 | `storage` | Storage interfaces and backend adapters (`RedisHashStorage`, …) |
 | L3 | `backends.redis` | Redis client, wire decode, key ops, copy/merge for all types |
 | L4 | `redis` (PyPI) | Driver |

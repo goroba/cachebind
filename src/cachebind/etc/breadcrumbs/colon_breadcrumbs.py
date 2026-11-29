@@ -1,6 +1,6 @@
 """Colon-separated breadcrumbs."""
 
-from cachebind.tagging.breadcrumbs.breadcrumbs import Breadcrumbs
+from cachebind.etc.breadcrumbs.breadcrumbs import Breadcrumbs
 
 
 class ColonBreadcrumbs(Breadcrumbs):

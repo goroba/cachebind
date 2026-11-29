@@ -6,7 +6,7 @@ from collections.abc import Hashable
 
 from cachebind.indexes.base import Index
 from cachebind.serializers.serializer import Serializer
-from cachebind.tagging import Breadcrumbs, NoopBreadcrumbs
+from cachebind.etc.breadcrumbs import Breadcrumbs, NoopBreadcrumbs
 from cachebind.storage.tries.async_storage import AsyncTrieStorage
 from cachebind.storage.tries.storage import TrieStorage
 

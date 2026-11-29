@@ -4,10 +4,10 @@ from cachebind.indexes._builder import storage_client_type
 from cachebind.indexes.base import get_registry
 from cachebind.indexes.evictable import AsyncEvictableIndex
 from cachebind.storage.sets.async_storage import AsyncSetStorage
-from cachebind.tagging.breadcrumbs.breadcrumbs import Breadcrumbs
-from cachebind.tagging.breadcrumbs.colon_breadcrumbs import ColonBreadcrumbs
-from cachebind.tagging.tag_keeper._keys import DEFAULT_TAG_KEEPER_NAME, tag_set_key
-from cachebind.tagging.tag_keeper.tag_keeper import AsyncTagKeeper
+from cachebind.etc.breadcrumbs.breadcrumbs import Breadcrumbs
+from cachebind.etc.breadcrumbs.colon_breadcrumbs import ColonBreadcrumbs
+from cachebind.keepers.tag_keeper._keys import DEFAULT_TAG_KEEPER_NAME, tag_set_key
+from cachebind.keepers.tag_keeper.tag_keeper import AsyncTagKeeper
 
 
 class AsyncSetTagKeeper[ClientType](AsyncTagKeeper[ClientType]):

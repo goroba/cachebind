@@ -24,7 +24,7 @@ from cachebind.storage.sets.async_storage import AsyncSetStorage
 from cachebind.storage.sets.storage import SetStorage
 from cachebind.storage.tries.async_storage import AsyncTrieStorage
 from cachebind.storage.tries.storage import TrieStorage
-from cachebind.tagging import ColonBreadcrumbs, NoopBreadcrumbs
+from cachebind.etc.breadcrumbs import ColonBreadcrumbs, NoopBreadcrumbs
 
 
 class Memory:

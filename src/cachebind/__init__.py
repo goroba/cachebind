@@ -43,12 +43,10 @@ from cachebind.indexes import (
     build_trie_index,
     get_registry,
 )
-from cachebind.tagging import (
+from cachebind.etc.breadcrumbs import Breadcrumbs, ColonBreadcrumbs, NoopBreadcrumbs
+from cachebind.keepers import (
     AsyncSetTagKeeper,
     AsyncTagKeeper,
-    Breadcrumbs,
-    ColonBreadcrumbs,
-    NoopBreadcrumbs,
     SetTagKeeper,
     TagKeeper,
 )

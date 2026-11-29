@@ -1,6 +1,6 @@
 import pytest
 
-from cachebind.tagging import ColonBreadcrumbs, NoopBreadcrumbs
+from cachebind.etc.breadcrumbs import ColonBreadcrumbs, NoopBreadcrumbs
 
 
 def test_colon_round_trip() -> None:

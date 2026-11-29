@@ -17,7 +17,7 @@ from cachebind.indexes._builder import (
 from cachebind.indexes.sets.async_index import AsyncSetIndex
 from cachebind.indexes.sets.index import SetIndex
 from cachebind.serializers.serializer import Serializer
-from cachebind.tagging import Breadcrumbs, ColonBreadcrumbs, NoopBreadcrumbs
+from cachebind.etc.breadcrumbs import Breadcrumbs, ColonBreadcrumbs, NoopBreadcrumbs
 from cachebind.storage.sets.async_storage import AsyncSetStorage
 from cachebind.storage.sets.storage import SetStorage
 
