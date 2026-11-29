@@ -5,15 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.5.0] - 2026-11-29
 
 ### Added
 
-- `Backoff` abstract and implementations: `CustomBackoff`, `ExponentialBackoff`, `LinearBackoff`.
-- `Jitter` abstract and implementations: `NoopJitter`, `RatioJitter`, `ZeroJitter`.
-- `Normalizer` abstract and implementations: `LowercaseNormalizer`, `NoopNormalizer`.
-- `Tokenizer` abstract and implementations: `NoopTokenizer`, `WhitespaceTokenizer`.
-- Lock keeper established: `LockKeeper` / `AsyncLockKeeper` interfaces, `KeyValueLockKeeper` / `AsyncKeyValueLockKeeper` implementations, and `docs/distributed_lock.md` on usage.
+- `cachebind.etc` utilities: `Backoff` (`CustomBackoff`, `ExponentialBackoff`, `LinearBackoff`), `Jitter` (`NoopJitter`, `RatioJitter`, `ZeroJitter`), `Normalizer` (`LowercaseNormalizer`, `NoopNormalizer`), and `Tokenizer` (`NoopTokenizer`, `WhitespaceTokenizer`).
+- Lock keepers: `LockKeeper` / `AsyncLockKeeper`, `KeyValueLockKeeper` / `AsyncKeyValueLockKeeper`, and `docs/distributed_lock.md`.
+
+### Changed
+
+- Breadcrumbs live under `cachebind.etc.breadcrumbs` (moved from `cachebind.tagging`).
+- Tag keeper lives under `cachebind.keepers` (moved from `cachebind.tagging`); the `cachebind.tagging` package is removed.
 
 ## [1.4.0] - 2026-11-27
 
@@ -120,7 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional serializers on index actions; `NoopSerializer`.
 - Write-back caching documentation example.
 
-[Unreleased]: https://github.com/goroba/cachebind/compare/v1.4.0...HEAD
+[1.5.0]: https://github.com/goroba/cachebind/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/goroba/cachebind/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/goroba/cachebind/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/goroba/cachebind/compare/v1.2.0...v1.2.1
