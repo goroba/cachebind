@@ -1,5 +1,11 @@
-"""Tag keepers group cache breadcrumbs in sets keyed by tag."""
+"""Keepers group tags and hold named locks."""
 
+from cachebind.keepers.lock_keeper import (
+    AsyncKeyValueLockKeeper,
+    AsyncLockKeeper,
+    KeyValueLockKeeper,
+    LockKeeper,
+)
 from cachebind.keepers.tag_keeper import (
     AsyncSetTagKeeper,
     AsyncTagKeeper,
@@ -8,8 +14,12 @@ from cachebind.keepers.tag_keeper import (
 )
 
 __all__ = [
+    "AsyncKeyValueLockKeeper",
+    "AsyncLockKeeper",
     "AsyncSetTagKeeper",
     "AsyncTagKeeper",
+    "KeyValueLockKeeper",
+    "LockKeeper",
     "SetTagKeeper",
     "TagKeeper",
 ]

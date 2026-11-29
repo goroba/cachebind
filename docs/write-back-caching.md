@@ -56,4 +56,6 @@ If a save fails inside the block, the context manager does not drop the snapshot
 
 `drop` deletes only the snapshot. It does not touch `last_visits`, and it does not change the registry.
 
+When more than one process runs this job, take the lock `flush:last_visits` first so only one snapshot runs. The [distributed lock](distributed_lock.md) article shows that keeper, the TTL, and what the other processes do when they lose.
+
 A string storage cannot do this. It keeps a separate Redis key for each id, so `snapshot`, `iter`, and `drop` raise `NotImplementedError`.

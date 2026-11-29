@@ -45,8 +45,12 @@ from cachebind.indexes import (
 )
 from cachebind.etc.breadcrumbs import Breadcrumbs, ColonBreadcrumbs, NoopBreadcrumbs
 from cachebind.keepers import (
+    AsyncKeyValueLockKeeper,
+    AsyncLockKeeper,
     AsyncSetTagKeeper,
     AsyncTagKeeper,
+    KeyValueLockKeeper,
+    LockKeeper,
     SetTagKeeper,
     TagKeeper,
 )
@@ -99,6 +103,7 @@ __all__ = [
     "AsyncIterableIndex",
     "AsyncIterableStorage",
     "AsyncLeasableKeyValueIndex",
+    "AsyncLockKeeper",
     "AsyncLeasableKeyValueStorage",
     "AsyncCopyableStorage",
     "AsyncMergeableIndex",
@@ -108,6 +113,7 @@ __all__ = [
     "AsyncReplaceableStorage",
     "AsyncSnapshotableIndex",
     "AsyncKeyValueIndex",
+    "AsyncKeyValueLockKeeper",
     "AsyncKeyValueStorage",
     "AsyncOrderedSetIndex",
     "AsyncOrderedSetStorage",
@@ -132,6 +138,7 @@ __all__ = [
     "IterableIndex",
     "IterableStorage",
     "LeasableKeyValueIndex",
+    "LockKeeper",
     "LeasableKeyValueStorage",
     "CopyableStorage",
     "MergeableIndex",
@@ -145,6 +152,7 @@ __all__ = [
     "IntSerializer",
     "NoopSerializer",
     "KeyValueBase",
+    "KeyValueLockKeeper",
     "KeyValueIndex",
     "KeyValueStorage",
     "OrderedSetBase",

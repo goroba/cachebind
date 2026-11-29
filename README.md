@@ -14,6 +14,8 @@ Build an index once with `build_async_key_value_index`, `build_async_set_index`,
 
 A **tag keeper** groups those breadcrumbs in Redis sets. Create `SetTagKeeper(storage=RedisSetStorage())` or `AsyncSetTagKeeper` with async set storage; optional `name` defaults to `"default"`, optional `breadcrumbs` defaults to `ColonBreadcrumbs()` for decoding on `evict`. Each logical `tag` is one set at `tag_keeper:{name}:{tag}`. After writes, call `add(client, tag, breadcrumb)` or `madd(client, tag, breadcrumbs)`; call `evict(client, tag)` to decode every breadcrumb in that set, evict through the index registry, and delete the set.
 
+A **lock keeper** holds named locks in key-value storage. Create `KeyValueLockKeeper(storage=RedisHashStorage())` or `AsyncKeyValueLockKeeper` with async hash storage; optional `name` defaults to `"default"`. Each lock is one field of the hash `lock_keeper:{name}`. `lock` yields whether this caller acquired it and releases that token when the block exits.
+
 ```python
 from uuid import UUID
 
@@ -142,3 +144,4 @@ pytest
 - [Trie (Prefix Tree)](https://github.com/goroba/cachebind/blob/main/docs/trie.md) — city names in a Redis Search trie, with cities loaded from Postgres on search
 - [Write-Back Caching Example](https://github.com/goroba/cachebind/blob/main/docs/write-back-caching.md) — collect last-visit times, then save them to the database
 - [Cache Stampede/Thundering Herd: Coordinated Fill With Lease Get](https://github.com/goroba/cachebind/blob/main/docs/lease_get.md) — one origin load per cache miss under load
+- [Distributed Lock](https://github.com/goroba/cachebind/blob/main/docs/distributed_lock.md) — one last-visit flush at a time, held as a field of a Redis hash

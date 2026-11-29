@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Jitter` abstract and implementations: `NoopJitter`, `RatioJitter`, `ZeroJitter`.
 - `Normalizer` abstract and implementations: `LowercaseNormalizer`, `NoopNormalizer`.
 - `Tokenizer` abstract and implementations: `NoopTokenizer`, `WhitespaceTokenizer`.
+- Lock keeper established: `LockKeeper` / `AsyncLockKeeper` interfaces, `KeyValueLockKeeper` / `AsyncKeyValueLockKeeper` implementations, and `docs/distributed_lock.md` on usage.
 
 ## [1.4.0] - 2026-11-27
 
