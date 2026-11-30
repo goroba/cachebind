@@ -41,8 +41,10 @@ from cachebind.indexes import (
     build_trie_index,
     get_registry,
     register_index,
+    unregister_index,
 )
 from cachebind.etc.breadcrumbs import Breadcrumbs, ColonBreadcrumbs, NoopBreadcrumbs
+from cachebind.utils import async_copy, async_detach, async_move, copy, detach, move
 from cachebind.keepers import (
     AsyncKeyValueLockKeeper,
     AsyncLockKeeper,
@@ -172,6 +174,13 @@ __all__ = [
     "build_ordered_set_index",
     "build_set_index",
     "build_trie_index",
+    "async_copy",
+    "async_detach",
+    "async_move",
+    "copy",
+    "detach",
+    "move",
     "get_registry",
     "register_index",
+    "unregister_index",
 ]

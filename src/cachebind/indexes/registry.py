@@ -33,6 +33,15 @@ class IndexRegistry:
             raise ValueError(f"index key {name!r} is already registered")
         self._indexes[name] = index
 
+    def remove(self, name: str) -> None:
+        """Remove the index registered under this name."""
+        try:
+            del self._indexes[name]
+        except KeyError:
+            raise KeyError(
+                f"no index {name!r} registered for {self.client_type.__name__}"
+            ) from None
+
     def __contains__(self, name: object) -> bool:
         return name in self._indexes
 
@@ -47,6 +56,11 @@ def register_index(client_type: type, name: str, index: Index) -> None:
         registry = IndexRegistry(client_type)
         _registries[client_type] = registry
     registry.set(name, index)
+
+
+def unregister_index(client_type: type, name: str) -> None:
+    """Remove the index registered under ``name`` for this storage client type."""
+    get_registry(client_type).remove(name)
 
 
 def get_registry(client_type: type) -> IndexRegistry:

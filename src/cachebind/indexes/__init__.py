@@ -22,7 +22,12 @@ from cachebind.indexes.ordered_sets import (
     build_async_ordered_set_index,
     build_ordered_set_index,
 )
-from cachebind.indexes.registry import IndexRegistry, get_registry, register_index
+from cachebind.indexes.registry import (
+    IndexRegistry,
+    get_registry,
+    register_index,
+    unregister_index,
+)
 from cachebind.indexes.sets import (
     AsyncSetIndex,
     SetBase,
@@ -77,4 +82,5 @@ __all__ = [
     "build_trie_index",
     "get_registry",
     "register_index",
+    "unregister_index",
 ]
