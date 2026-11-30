@@ -5,12 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.6.2] - 2026-11-30
 
 ### Added
 
-- `cachebind.utils` for staging work: move or copy a live index onto another key, optionally register it, and clear that registration when the batch is done; `Index.detach(key)` only retargets the index object.
-- `docs/write-back-caching.md` brought back and updated for detach, move, `unregister_index`, and multi-instance flush.
+- `cachebind.utils`: `detach`, `move`, `copy` (and async variants) to stage work on another key and optionally register the staging index; `unregister_index` to drop registry entries when a batch finishes.
+- `docs/write-back-caching.md` restored and updated for detach, move, `unregister_index`, and multi-instance flush.
+- Write-back recipe link restored in `README.md`.
+
+### Changed
+
+- `Index.detach(key)` only retargets the index object (no storage rename).
 
 ## [1.6.1] - 2026-11-30
 
@@ -164,6 +169,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional serializers on index actions; `NoopSerializer`.
 - Write-back caching documentation example.
 
+[1.6.2]: https://github.com/goroba/cachebind/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/goroba/cachebind/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/goroba/cachebind/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/goroba/cachebind/compare/v1.5.0...v1.5.1
