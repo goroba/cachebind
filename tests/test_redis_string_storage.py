@@ -156,24 +156,20 @@ def test_async_storage_decodes_bytes() -> None:
     asyncio.run(scenario())
 
 
-def test_sync_string_storage_rejects_swap() -> None:
+def test_sync_string_storage_rejects_drop_and_iter() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     storage = RedisStringStorage()
-    with pytest.raises(NotImplementedError):
-        storage.snapshot(client, _NAME)
     with pytest.raises(NotImplementedError):
         storage.drop(client, _NAME)
     with pytest.raises(NotImplementedError):
         storage.iter(client, _NAME)
 
 
-def test_async_string_storage_rejects_swap() -> None:
+def test_async_string_storage_rejects_drop_and_iter() -> None:
     async def scenario() -> None:
         client = fakeredis.FakeAsyncRedis(decode_responses=True)
         storage = AsyncRedisStringStorage()
         try:
-            with pytest.raises(NotImplementedError):
-                await storage.snapshot(client, _NAME)
             with pytest.raises(NotImplementedError):
                 await storage.drop(client, _NAME)
             with pytest.raises(NotImplementedError):

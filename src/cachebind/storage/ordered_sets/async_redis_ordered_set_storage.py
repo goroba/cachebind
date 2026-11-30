@@ -8,7 +8,6 @@ from cachebind.backends.redis import (
     async_copy_zset,
     async_merge_zset,
     async_replace_key,
-    async_swap_key,
     async_zset_windows,
     validate_range,
     members_from_range,
@@ -22,12 +21,10 @@ from cachebind.storage.iterable import AsyncIterableStorage
 from cachebind.storage.mergeable import AsyncMergeableStorage
 from cachebind.storage.ordered_sets.async_storage import AsyncOrderedSetStorage
 from cachebind.storage.replaceable import AsyncReplaceableStorage
-from cachebind.storage.snapshotable import AsyncSnapshotableStorage
 
 
 class AsyncRedisOrderedSetStorage(
     AsyncOrderedSetStorage[AsyncRedis, str],
-    AsyncSnapshotableStorage[AsyncRedis],
     AsyncReplaceableStorage[AsyncRedis],
     AsyncMergeableStorage[AsyncRedis],
     AsyncCopyableStorage[AsyncRedis],
@@ -85,9 +82,6 @@ class AsyncRedisOrderedSetStorage(
     ) -> list[tuple[str, float]]:
         validate_range(start, stop)
         return pairs_from_range(await client.zrevrange(name, start, stop, withscores=True))
-
-    async def snapshot(self, client: AsyncRedis, name: str) -> str:
-        return await async_swap_key(client, name)
 
     async def replace(self, client: AsyncRedis, source: str, dest: str) -> None:
         await async_replace_key(client, source, dest)

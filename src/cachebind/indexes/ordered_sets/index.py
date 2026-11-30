@@ -6,7 +6,7 @@ from typing import Self, cast
 
 from cachebind.indexes._merge import merge_context
 from cachebind.indexes._update import update_context
-from cachebind.indexes._replace import replace_context, snapshot_context
+from cachebind.indexes._replace import replace_context
 from cachebind.indexes._serializer import resolve_serializer
 from cachebind.indexes._breadcrumb import storage_identifier
 from cachebind.indexes.droppable import DroppableIndex
@@ -16,7 +16,6 @@ from cachebind.indexes.mergeable import MergeableIndex
 from cachebind.backends.redis.ordered_set import validate_range
 from cachebind.indexes.ordered_sets.base import OrderedSetBase
 from cachebind.indexes.replaceable import ReplaceableIndex
-from cachebind.indexes.snapshotable import SnapshotableIndex
 from cachebind.indexes.updatable import UpdatableIndex
 from cachebind.serializers.serializer import Serializer
 from cachebind.storage.ordered_sets.storage import OrderedSetStorage
@@ -26,7 +25,6 @@ BATCH = 100
 
 class OrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
     OrderedSetBase[ClientType, MemberType, StorageType],
-    SnapshotableIndex[ClientType],
     DroppableIndex[ClientType],
     ReplaceableIndex[ClientType],
     MergeableIndex[ClientType],
@@ -193,12 +191,6 @@ class OrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
         raw = self.storage.rev_range_with_scores(client, self.key, start, stop)
         members = serializer.mdeserialize([member for member, _score in raw])
         return list(zip(members, (score for _member, score in raw), strict=True))
-
-    @contextmanager
-    def snapshot(self, client: ClientType):
-        """Yield an unregistered index for the data that was live on enter; drop it on success."""
-        with snapshot_context(self, client) as detached:
-            yield detached
 
     @contextmanager
     def replace(self, client: ClientType):

@@ -10,13 +10,11 @@ from cachebind import (
     AsyncIterableIndex,
     AsyncReplaceableIndex,
     AsyncSetIndex,
-    AsyncSnapshotableIndex,
     DroppableIndex,
     IntSerializer,
     IterableIndex,
     ReplaceableIndex,
     SetIndex,
-    SnapshotableIndex,
     build_async_key_value_index,
     build_async_set_index,
     build_key_value_index,
@@ -32,10 +30,8 @@ from cachebind.storage.sets.redis_set_storage import RedisSetStorage
 from cachebind.storage.sets.storage import SetStorage
 import client_indexes as client_build
 
-
 class Spy:
     pass
-
 
 class SpySet(SetStorage[Spy, str]):
     def __init__(self) -> None:
@@ -56,10 +52,8 @@ class SpySet(SetStorage[Spy, str]):
     def contains(self, client: Spy, name: str, member: str) -> bool:
         return False
 
-
 class AsyncSpy:
     pass
-
 
 class AsyncSpySet(AsyncSetStorage[AsyncSpy, str]):
     def __init__(self) -> None:
@@ -80,17 +74,14 @@ class AsyncSpySet(AsyncSetStorage[AsyncSpy, str]):
     async def contains(self, client: AsyncSpy, name: str, member: str) -> bool:
         return False
 
-
 class BytesSet(SetStorage[Spy, bytes]):
     pass
-
 
 def test_set_builders_are_public() -> None:
     import cachebind
 
     assert cachebind.build_set_index is build_set_index
     assert cachebind.build_async_set_index is build_async_set_index
-
 
 def test_sync_set_index_round_trip() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -127,7 +118,6 @@ def test_sync_set_index_round_trip() -> None:
     assert index.contains(client, 2) is True
     index.remove(client, 2)
     assert index.contains(client, 2) is False
-
 
 def test_async_set_index_round_trip() -> None:
     async def scenario() -> None:
@@ -168,7 +158,6 @@ def test_async_set_index_round_trip() -> None:
 
     asyncio.run(scenario())
 
-
 def test_duplicate_set_key() -> None:
     first = build_set_index(
         "set_duplicate",
@@ -185,7 +174,6 @@ def test_duplicate_set_key() -> None:
         )
     assert get_registry(Redis).get("set_duplicate") is first
 
-
 def test_redis_and_async_redis_can_share_an_index_key() -> None:
     sync = build_set_index(
         "set_sync_async",
@@ -201,7 +189,6 @@ def test_redis_and_async_redis_can_share_an_index_key() -> None:
     )
     assert get_registry(Redis).get("set_sync_async") is sync
     assert get_registry(AsyncRedis).get("set_sync_async") is async_index
-
 
 def test_same_client_key_value_and_set_indexes_share_a_registry() -> None:
     key_value = build_key_value_index(
@@ -220,7 +207,6 @@ def test_same_client_key_value_and_set_indexes_share_a_registry() -> None:
         )
     assert get_registry(Redis).get("shared_users") is key_value
 
-
 def test_same_async_client_key_value_and_set_indexes_share_a_registry() -> None:
     key_value = build_async_key_value_index(
         "async_shared_users",
@@ -238,7 +224,6 @@ def test_same_async_client_key_value_and_set_indexes_share_a_registry() -> None:
         )
     assert get_registry(AsyncRedis).get("async_shared_users") is key_value
 
-
 def test_empty_set_batches_do_not_call_storage() -> None:
     storage = SpySet()
     index = client_build.build_set_index(
@@ -252,7 +237,6 @@ def test_empty_set_batches_do_not_call_storage() -> None:
     index.madd(client, [])
     index.mremove(client, [])
     assert storage.called is False
-
 
 def test_async_empty_set_batches_do_not_call_storage() -> None:
     storage = AsyncSpySet()
@@ -272,97 +256,6 @@ def test_async_empty_set_batches_do_not_call_storage() -> None:
     asyncio.run(scenario())
     assert storage.called is False
 
-
-def test_set_index_snapshot_detaches_data() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_set_index(
-        "swap_active_users",
-        member_type=int,
-        serializer=IntSerializer(),
-        storage=RedisSetStorage(),
-    )
-    assert isinstance(index, SnapshotableIndex)
-    assert isinstance(index, DroppableIndex)
-    assert isinstance(index, IterableIndex)
-    index.add(client, 1)
-    with index.snapshot(client) as snapshot:
-        registry = get_registry(Redis)
-        assert registry.get("swap_active_users") is index
-        assert snapshot is not index
-        assert snapshot.key.startswith("swap_active_users:swap:")
-        assert snapshot.key not in registry
-        assert index.contains(client, 1) is False
-        assert snapshot.contains(client, 1) is True
-        index.add(client, 2)
-        assert index.contains(client, 2) is True
-        assert snapshot.contains(client, 2) is False
-        assert set(snapshot.iter(client)) == {1}
-    assert registry.get("swap_active_users") is index
-    assert index.contains(client, 2) is True
-    assert snapshot.contains(client, 1) is False
-
-    missing = build_set_index(
-        "swap_active_missing",
-        member_type=int,
-        serializer=IntSerializer(),
-        storage=RedisSetStorage(),
-    )
-    with missing.snapshot(client) as empty:
-        assert registry.get("swap_active_missing") is missing
-        assert empty.key not in registry
-        assert missing.contains(client, 1) is False
-        assert empty.contains(client, 1) is False
-        assert list(missing.iter(client)) == []
-        assert list(empty.iter(client)) == []
-    missing.drop(client)
-
-
-def test_async_set_index_snapshot_detaches_data() -> None:
-    async def scenario() -> None:
-        client = fakeredis.FakeAsyncRedis(decode_responses=True)
-        index = build_async_set_index(
-            "async_swap_active_users",
-            member_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncRedisSetStorage(),
-        )
-        assert isinstance(index, AsyncSnapshotableIndex)
-        try:
-            await index.add(client, 1)
-            async with index.snapshot(client) as snapshot:
-                registry = get_registry(AsyncRedis)
-                assert registry.get("async_swap_active_users") is index
-                assert snapshot is not index
-                assert snapshot.key not in registry
-                assert await index.contains(client, 1) is False
-                assert await snapshot.contains(client, 1) is True
-                await index.add(client, 2)
-                assert await index.contains(client, 2) is True
-                assert await snapshot.contains(client, 2) is False
-                assert {member async for member in snapshot.iter(client)} == {1}
-            assert registry.get("async_swap_active_users") is index
-            assert await index.contains(client, 2) is True
-            assert await snapshot.contains(client, 1) is False
-
-            missing = build_async_set_index(
-                "async_swap_active_missing",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=AsyncRedisSetStorage(),
-            )
-            async with missing.snapshot(client) as empty:
-                assert registry.get("async_swap_active_missing") is missing
-                assert await missing.contains(client, 1) is False
-                assert await empty.contains(client, 1) is False
-                assert [member async for member in missing.iter(client)] == []
-                assert [member async for member in empty.iter(client)] == []
-            await missing.drop(client)
-        finally:
-            await client.aclose()
-
-    asyncio.run(scenario())
-
-
 def test_set_index_update_commits_edited_copy() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_set_index(
@@ -377,7 +270,6 @@ def test_set_index_update_commits_edited_copy() -> None:
         staging.add(client, 1)
     assert index.contains(client, 1) is True
     assert index.contains(client, 99) is True
-
 
 def test_set_index_merge_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -398,7 +290,6 @@ def test_set_index_merge_preserves_live() -> None:
     assert index.contains(client, 2) is True
     assert index.contains(client, 99) is True
 
-
 def test_set_index_merge_empty_is_noop() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_set_index(
@@ -411,7 +302,6 @@ def test_set_index_merge_empty_is_noop() -> None:
     with index.merge(client):
         pass
     assert index.contains(client, 99) is True
-
 
 def test_set_index_replace_publishes_staging() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -431,7 +321,6 @@ def test_set_index_replace_publishes_staging() -> None:
     assert index.contains(client, 1) is True
     assert index.contains(client, 99) is False
 
-
 def test_set_index_replace_failure_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_set_index(
@@ -447,7 +336,6 @@ def test_set_index_replace_failure_preserves_live() -> None:
             raise RuntimeError
     assert index.contains(client, 99) is True
     assert index.contains(client, 1) is False
-
 
 def test_async_set_index_replace_publishes_staging() -> None:
     async def scenario() -> None:

@@ -14,7 +14,6 @@ from cachebind.storage.ordered_sets import AsyncOrderedSetStorage, OrderedSetSto
 from cachebind.storage.mergeable import AsyncMergeableStorage, MergeableStorage
 from cachebind.storage.replaceable import AsyncReplaceableStorage, ReplaceableStorage
 from cachebind.storage.sets import AsyncSetStorage, SetStorage
-from cachebind.storage.snapshotable import AsyncSnapshotableStorage, SnapshotableStorage
 from cachebind.storage.tries import AsyncTrieStorage, TrieStorage
 
 __all__ = [
@@ -32,7 +31,6 @@ __all__ = [
     "AsyncRedisStringStorage",
     "AsyncRedisTrieStorage",
     "AsyncSetStorage",
-    "AsyncSnapshotableStorage",
     "AsyncTrieStorage",
     "CopyableStorage",
     "DroppableStorage",
@@ -48,7 +46,6 @@ __all__ = [
     "RedisStringStorage",
     "RedisTrieStorage",
     "SetStorage",
-    "SnapshotableStorage",
     "TrieStorage",
 ]
 

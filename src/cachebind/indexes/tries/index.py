@@ -6,13 +6,12 @@ from typing import Self
 
 from cachebind.indexes._merge import merge_context
 from cachebind.indexes._update import update_context
-from cachebind.indexes._replace import replace_context, snapshot_context
+from cachebind.indexes._replace import replace_context
 from cachebind.indexes._serializer import resolve_serializer
 from cachebind.indexes.droppable import DroppableIndex
 from cachebind.indexes.evictable import EvictableIndex
 from cachebind.indexes.mergeable import MergeableIndex
 from cachebind.indexes.replaceable import ReplaceableIndex
-from cachebind.indexes.snapshotable import SnapshotableIndex
 from cachebind.indexes.tries.base import TrieBase
 from cachebind.indexes.updatable import UpdatableIndex
 from cachebind.backends.redis import check_limit
@@ -21,7 +20,6 @@ from cachebind.storage.tries.storage import TrieStorage
 
 class TrieIndex[ClientType, MemberType, StorageType: Hashable](
     TrieBase[ClientType, MemberType, StorageType],
-    SnapshotableIndex[ClientType],
     DroppableIndex[ClientType],
     ReplaceableIndex[ClientType],
     MergeableIndex[ClientType],
@@ -119,12 +117,6 @@ class TrieIndex[ClientType, MemberType, StorageType: Hashable](
     def length(self, client: ClientType) -> int:
         """Return the number of suggestion strings in the trie."""
         return self.storage.length(client, self.key)
-
-    @contextmanager
-    def snapshot(self, client: ClientType):
-        """Yield an unregistered index for the data that was live on enter; drop it on success."""
-        with snapshot_context(self, client) as detached:
-            yield detached
 
     @contextmanager
     def replace(self, client: ClientType):

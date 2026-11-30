@@ -23,10 +23,8 @@ from cachebind.backends.redis.decode import decode, required_text, scan_done
 from cachebind.backends.redis.keys import (
     async_copy_key,
     async_replace_key,
-    async_swap_key,
     copy_key,
     replace_key,
-    swap_key,
 )
 from cachebind.backends.redis.lease import (
     async_release_lease,
@@ -67,7 +65,6 @@ __all__ = [
     "async_release_lease",
     "async_replace_key",
     "async_try_acquire_lease",
-    "async_swap_key",
     "async_zset_windows",
     "copy_hash",
     "copy_key",
@@ -95,6 +92,5 @@ __all__ = [
     "score_value",
     "sugadd_command",
     "sugget_command",
-    "swap_key",
     "zset_windows",
 ]

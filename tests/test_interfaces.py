@@ -14,7 +14,6 @@ from cachebind import (
     AsyncMergeableStorage,
     AsyncReplaceableStorage,
     AsyncSetStorage,
-    AsyncSnapshotableStorage,
     AsyncTrieStorage,
     DroppableStorage,
     IterableStorage,
@@ -27,7 +26,6 @@ from cachebind import (
     MergeableStorage,
     ReplaceableStorage,
     SetStorage,
-    SnapshotableStorage,
     TrieStorage,
     get_registry,
     register_index,
@@ -182,7 +180,6 @@ def test_duplicate_index_key() -> None:
 
 class MemoryHash(
     KeyValueStorage[object, str, str],
-    SnapshotableStorage[object],
     ReplaceableStorage[object],
     MergeableStorage[object],
     CopyableStorage[object],
@@ -215,8 +212,6 @@ class MemoryHash(
     ) -> None:
         return None
 
-    def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -253,7 +248,6 @@ class MemoryHash(
 
 class AsyncMemoryHash(
     AsyncKeyValueStorage[object, str, str],
-    AsyncSnapshotableStorage[object],
     AsyncReplaceableStorage[object],
     AsyncMergeableStorage[object],
     AsyncCopyableStorage[object],
@@ -286,8 +280,6 @@ class AsyncMemoryHash(
     ) -> None:
         return None
 
-    async def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     async def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -325,7 +317,6 @@ class AsyncMemoryHash(
 
 class MemorySet(
     SetStorage[object, str],
-    SnapshotableStorage[object],
     ReplaceableStorage[object],
     MergeableStorage[object],
     CopyableStorage[object],
@@ -347,8 +338,6 @@ class MemorySet(
     def contains(self, client: object, name: str, member: str) -> bool:
         return False
 
-    def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -368,7 +357,6 @@ class MemorySet(
 
 class AsyncMemorySet(
     AsyncSetStorage[object, str],
-    AsyncSnapshotableStorage[object],
     AsyncReplaceableStorage[object],
     AsyncMergeableStorage[object],
     AsyncCopyableStorage[object],
@@ -390,8 +378,6 @@ class AsyncMemorySet(
     async def contains(self, client: object, name: str, member: str) -> bool:
         return False
 
-    async def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     async def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -412,7 +398,6 @@ class AsyncMemorySet(
 
 class MemoryOrderedSet(
     OrderedSetStorage[object, str],
-    SnapshotableStorage[object],
     ReplaceableStorage[object],
     MergeableStorage[object],
     CopyableStorage[object],
@@ -459,8 +444,6 @@ class MemoryOrderedSet(
     ) -> list[tuple[str, float]]:
         return []
 
-    def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -480,7 +463,6 @@ class MemoryOrderedSet(
 
 class AsyncMemoryOrderedSet(
     AsyncOrderedSetStorage[object, str],
-    AsyncSnapshotableStorage[object],
     AsyncReplaceableStorage[object],
     AsyncMergeableStorage[object],
     AsyncCopyableStorage[object],
@@ -529,8 +511,6 @@ class AsyncMemoryOrderedSet(
     ) -> list[tuple[str, float]]:
         return []
 
-    async def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     async def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -551,7 +531,6 @@ class AsyncMemoryOrderedSet(
 
 class MemoryTrie(
     TrieStorage[object, str],
-    SnapshotableStorage[object],
     ReplaceableStorage[object],
     MergeableStorage[object],
     CopyableStorage[object],
@@ -599,8 +578,6 @@ class MemoryTrie(
     def length(self, client: object, name: str) -> int:
         return 0
 
-    def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -617,7 +594,6 @@ class MemoryTrie(
 
 class AsyncMemoryTrie(
     AsyncTrieStorage[object, str],
-    AsyncSnapshotableStorage[object],
     AsyncReplaceableStorage[object],
     AsyncMergeableStorage[object],
     AsyncCopyableStorage[object],
@@ -665,8 +641,6 @@ class AsyncMemoryTrie(
     async def length(self, client: object, name: str) -> int:
         return 0
 
-    async def snapshot(self, client: object, name: str) -> str:
-        return f"{name}:swap"
 
     async def replace(self, client: object, source: str, dest: str) -> None:
         return None
@@ -713,14 +687,12 @@ def test_storage_interfaces() -> None:
     async_kv = AsyncMemoryHash()
     assert isinstance(kv, KeyValueStorage)
     assert isinstance(async_kv, AsyncKeyValueStorage)
-    assert isinstance(kv, SnapshotableStorage)
     assert isinstance(kv, ReplaceableStorage)
     assert isinstance(kv, MergeableStorage)
     assert isinstance(kv, CopyableStorage)
     assert isinstance(kv, DroppableStorage)
     assert isinstance(kv, IterableStorage)
     assert isinstance(kv, LeasableKeyValueStorage)
-    assert isinstance(async_kv, AsyncSnapshotableStorage)
     assert isinstance(async_kv, AsyncReplaceableStorage)
     assert isinstance(async_kv, AsyncMergeableStorage)
     assert isinstance(async_kv, AsyncCopyableStorage)
@@ -730,7 +702,6 @@ def test_storage_interfaces() -> None:
 
     partial = PartialKvStorage()
     assert isinstance(partial, KeyValueStorage)
-    assert not isinstance(partial, SnapshotableStorage)
     assert not isinstance(partial, IterableStorage)
     assert not isinstance(partial, LeasableKeyValueStorage)
 
@@ -738,20 +709,17 @@ def test_storage_interfaces() -> None:
     async_set = AsyncMemorySet()
     assert isinstance(set_storage, SetStorage)
     assert isinstance(async_set, AsyncSetStorage)
-    assert isinstance(set_storage, SnapshotableStorage)
     assert isinstance(set_storage, IterableStorage)
 
     ordered = MemoryOrderedSet()
     async_ordered = AsyncMemoryOrderedSet()
     assert isinstance(ordered, OrderedSetStorage)
     assert isinstance(async_ordered, AsyncOrderedSetStorage)
-    assert isinstance(ordered, SnapshotableStorage)
 
     trie = MemoryTrie()
     async_trie = AsyncMemoryTrie()
     assert isinstance(trie, TrieStorage)
     assert isinstance(async_trie, AsyncTrieStorage)
-    assert isinstance(trie, SnapshotableStorage)
     assert not isinstance(trie, IterableStorage)
 
 

@@ -1,32 +1,6 @@
 """Redis key lifecycle operations."""
 
-from uuid import uuid4
-
-from cachebind.backends.redis.types import AsyncRedis, Redis, ResponseError
-
-
-def swap_key(client: Redis, name: str) -> str:
-    """Rename ``name`` aside and return the new name. A missing key still returns one."""
-    snapshot_name = f"{name}:swap:{uuid4().hex}"
-    try:
-        client.rename(name, snapshot_name)
-    except ResponseError as exc:
-        if "no such key" in str(exc).lower():
-            return snapshot_name
-        raise
-    return snapshot_name
-
-
-async def async_swap_key(client: AsyncRedis, name: str) -> str:
-    """Rename ``name`` aside and return the new name. A missing key still returns one."""
-    snapshot_name = f"{name}:swap:{uuid4().hex}"
-    try:
-        await client.rename(name, snapshot_name)
-    except ResponseError as exc:
-        if "no such key" in str(exc).lower():
-            return snapshot_name
-        raise
-    return snapshot_name
+from cachebind.backends.redis.types import AsyncRedis, Redis
 
 
 def replace_key(client: Redis, source: str, dest: str) -> None:
@@ -66,8 +40,6 @@ async def async_copy_key(client: AsyncRedis, source: str, dest: str) -> None:
 __all__ = [
     "async_copy_key",
     "async_replace_key",
-    "async_swap_key",
     "copy_key",
     "replace_key",
-    "swap_key",
 ]

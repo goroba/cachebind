@@ -100,5 +100,3 @@ Cachebind does not block or poll inside `lease_get`; you choose retry policy abo
 | Many misses on one id | Many origin loads | One callback runs; others get `None` |
 | Cache hit | One Redis read | Same as `get` |
 | Filler crashes mid-load | N/A | Lease expires via `lease_ttl`; another caller can try later |
-
-For other patterns (tagged eviction, write-back flush), see the recipe links in the repository README.

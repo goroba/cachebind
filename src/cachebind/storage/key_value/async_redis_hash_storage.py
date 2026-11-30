@@ -9,7 +9,6 @@ from cachebind.backends.redis import (
     async_merge_hash,
     async_release_lease,
     async_replace_key,
-    async_swap_key,
     async_try_acquire_lease,
     decode,
     required_text,
@@ -22,12 +21,10 @@ from cachebind.storage.key_value.async_storage import AsyncKeyValueStorage
 from cachebind.storage.leaseable import AsyncLeasableKeyValueStorage
 from cachebind.storage.mergeable import AsyncMergeableStorage
 from cachebind.storage.replaceable import AsyncReplaceableStorage
-from cachebind.storage.snapshotable import AsyncSnapshotableStorage
 
 
 class AsyncRedisHashStorage(
     AsyncKeyValueStorage[AsyncRedis, str, str],
-    AsyncSnapshotableStorage[AsyncRedis],
     AsyncReplaceableStorage[AsyncRedis],
     AsyncMergeableStorage[AsyncRedis],
     AsyncCopyableStorage[AsyncRedis],
@@ -96,9 +93,6 @@ class AsyncRedisHashStorage(
         await client.hset(name, mapping=mapping)
         if ttl is not None:
             await client.hexpire(name, ttl, *mapping)
-
-    async def snapshot(self, client: AsyncRedis, name: str) -> str:
-        return await async_swap_key(client, name)
 
     async def replace(self, client: AsyncRedis, source: str, dest: str) -> None:
         await async_replace_key(client, source, dest)

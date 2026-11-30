@@ -63,8 +63,6 @@ class MemoryStorage(KeyValueStorage[Memory, str, str]):
         for field, value in items.items():
             self.data[(name, field)] = value
 
-    def snapshot(self, client: Memory, name: str) -> str:
-        return f"{name}:swap"
 
     def drop(self, client: Memory, name: str) -> None:
         return None
@@ -104,8 +102,6 @@ class AsyncMemoryHash(AsyncKeyValueStorage[Memory, str, str]):
         for field, value in items.items():
             self.data[(name, field)] = value
 
-    async def snapshot(self, client: Memory, name: str) -> str:
-        return f"{name}:swap"
 
     async def drop(self, client: Memory, name: str) -> None:
         return None
@@ -168,8 +164,6 @@ def test_set_add_tags() -> None:
         def contains(self, client: object, name: str, member: str) -> bool:
             return member in self.members.get(name, set())
 
-        def snapshot(self, client: object, name: str) -> str:
-            return name
 
         def drop(self, client: object, name: str) -> None:
             self.members.pop(name, None)
@@ -242,8 +236,6 @@ def test_trie_tags_and_builder() -> None:
         def length(self, client: object, name: str) -> int:
             return 0
 
-        def snapshot(self, client: object, name: str) -> str:
-            return name
 
         def drop(self, client: object, name: str) -> None:
             self.data.pop(name, None)
@@ -325,8 +317,6 @@ def test_set_evict_by_identifier() -> None:
         def contains(self, client: object, name: str, member: str) -> bool:
             return member in self.members.get(name, set())
 
-        def snapshot(self, client: object, name: str) -> str:
-            return name
 
         def drop(self, client: object, name: str) -> None:
             self.members.pop(name, None)
@@ -404,8 +394,6 @@ def test_ordered_set_evict_by_identifier() -> None:
         ) -> list[tuple[str, float]]:
             return []
 
-        def snapshot(self, client: object, name: str) -> str:
-            return name
 
         def drop(self, client: object, name: str) -> None:
             self.members.pop(name, None)
@@ -471,8 +459,6 @@ class TagTrieStorageStub(TrieStorage[object, str]):
     def length(self, client: object, name: str) -> int:
         return 0
 
-    def snapshot(self, client: object, name: str) -> str:
-        return name
 
     def drop(self, client: object, name: str) -> None:
         return None
@@ -516,8 +502,6 @@ def test_async_evict() -> None:
         async def contains(self, client: object, name: str, member: str) -> bool:
             return member in self.members.get(name, set())
 
-        async def snapshot(self, client: object, name: str) -> str:
-            return name
 
         async def drop(self, client: object, name: str) -> None:
             self.members.pop(name, None)
@@ -613,8 +597,6 @@ class AsyncTagTrieStorageStub(AsyncTrieStorage[object, str]):
     async def length(self, client: object, name: str) -> int:
         return 0
 
-    async def snapshot(self, client: object, name: str) -> str:
-        return name
 
     async def drop(self, client: object, name: str) -> None:
         return None

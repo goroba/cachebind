@@ -8,7 +8,6 @@ from cachebind.indexes.mergeable import AsyncMergeableIndex, MergeableIndex
 from cachebind.indexes.updatable import AsyncUpdatableIndex, UpdatableIndex
 from cachebind.indexes.leaseable import AsyncLeasableKeyValueIndex, LeasableKeyValueIndex
 from cachebind.indexes.replaceable import AsyncReplaceableIndex, ReplaceableIndex
-from cachebind.indexes.snapshotable import AsyncSnapshotableIndex, SnapshotableIndex
 from cachebind.indexes.key_value import (
     AsyncKeyValueIndex,
     KeyValueBase,
@@ -47,7 +46,6 @@ __all__ = [
     "AsyncMergeableIndex",
     "AsyncUpdatableIndex",
     "AsyncReplaceableIndex",
-    "AsyncSnapshotableIndex",
     "AsyncKeyValueIndex",
     "AsyncOrderedSetIndex",
     "AsyncSetIndex",
@@ -59,7 +57,6 @@ __all__ = [
     "MergeableIndex",
     "UpdatableIndex",
     "ReplaceableIndex",
-    "SnapshotableIndex",
     "Index",
     "IndexRegistry",
     "KeyValueBase",

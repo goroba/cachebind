@@ -6,13 +6,12 @@ from typing import Self
 
 from cachebind.indexes._merge import async_merge_context
 from cachebind.indexes._update import async_update_context
-from cachebind.indexes._replace import async_replace_context, async_snapshot_context
+from cachebind.indexes._replace import async_replace_context
 from cachebind.indexes._serializer import resolve_serializer
 from cachebind.indexes.droppable import AsyncDroppableIndex
 from cachebind.indexes.evictable import AsyncEvictableIndex
 from cachebind.indexes.mergeable import AsyncMergeableIndex
 from cachebind.indexes.replaceable import AsyncReplaceableIndex
-from cachebind.indexes.snapshotable import AsyncSnapshotableIndex
 from cachebind.indexes.tries.base import TrieBase
 from cachebind.indexes.updatable import AsyncUpdatableIndex
 from cachebind.backends.redis import check_limit
@@ -21,7 +20,6 @@ from cachebind.storage.tries.async_storage import AsyncTrieStorage
 
 class AsyncTrieIndex[ClientType, MemberType, StorageType: Hashable](
     TrieBase[ClientType, MemberType, StorageType],
-    AsyncSnapshotableIndex[ClientType],
     AsyncDroppableIndex[ClientType],
     AsyncReplaceableIndex[ClientType],
     AsyncMergeableIndex[ClientType],
@@ -119,12 +117,6 @@ class AsyncTrieIndex[ClientType, MemberType, StorageType: Hashable](
     async def length(self, client: ClientType) -> int:
         """Return the number of suggestion strings in the trie."""
         return await self.storage.length(client, self.key)
-
-    @asynccontextmanager
-    async def snapshot(self, client: ClientType):
-        """Yield an unregistered index for the data that was live on enter; drop it on success."""
-        async with async_snapshot_context(self, client) as detached:
-            yield detached
 
     @asynccontextmanager
     async def replace(self, client: ClientType):

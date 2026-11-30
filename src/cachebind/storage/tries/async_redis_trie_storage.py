@@ -6,7 +6,6 @@ from cachebind.backends.redis import (
     AsyncRedis,
     async_copy_trie,
     async_replace_key,
-    async_swap_key,
     length_value,
     payloads_from_suggestions,
     sugadd_command,
@@ -16,13 +15,11 @@ from cachebind.storage.copyable import AsyncCopyableStorage
 from cachebind.storage.droppable import AsyncDroppableStorage
 from cachebind.storage.mergeable import AsyncMergeableStorage
 from cachebind.storage.replaceable import AsyncReplaceableStorage
-from cachebind.storage.snapshotable import AsyncSnapshotableStorage
 from cachebind.storage.tries.async_storage import AsyncTrieStorage
 
 
 class AsyncRedisTrieStorage(
     AsyncTrieStorage[AsyncRedis, str],
-    AsyncSnapshotableStorage[AsyncRedis],
     AsyncReplaceableStorage[AsyncRedis],
     AsyncMergeableStorage[AsyncRedis],
     AsyncCopyableStorage[AsyncRedis],
@@ -92,9 +89,6 @@ class AsyncRedisTrieStorage(
 
     async def length(self, client: AsyncRedis, name: str) -> int:
         return length_value(await client.execute_command("FT.SUGLEN", name))
-
-    async def snapshot(self, client: AsyncRedis, name: str) -> str:
-        return await async_swap_key(client, name)
 
     async def replace(self, client: AsyncRedis, source: str, dest: str) -> None:
         await async_replace_key(client, source, dest)

@@ -15,7 +15,6 @@ from cachebind.storage.key_value.async_storage import AsyncKeyValueStorage
 from cachebind.storage.leaseable import AsyncLeasableKeyValueStorage
 from cachebind.storage.mergeable import AsyncMergeableStorage
 from cachebind.storage.replaceable import AsyncReplaceableStorage
-from cachebind.storage.snapshotable import AsyncSnapshotableStorage
 
 
 def _redis_key(name: str, field: str) -> str:
@@ -24,7 +23,6 @@ def _redis_key(name: str, field: str) -> str:
 
 class AsyncRedisStringStorage(
     AsyncKeyValueStorage[AsyncRedis, str, str],
-    AsyncSnapshotableStorage[AsyncRedis],
     AsyncReplaceableStorage[AsyncRedis],
     AsyncMergeableStorage[AsyncRedis],
     AsyncCopyableStorage[AsyncRedis],
@@ -99,11 +97,6 @@ class AsyncRedisStringStorage(
         for key, value in mapping.items():
             pipe.set(key, value, ex=ttl)
         await pipe.execute()
-
-    async def snapshot(self, client: AsyncRedis, name: str) -> str:
-        raise NotImplementedError(
-            f"{type(self).__name__} keeps one Redis key per field and cannot snapshot"
-        )
 
     async def replace(self, client: AsyncRedis, source: str, dest: str) -> None:
         raise NotImplementedError(

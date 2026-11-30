@@ -10,19 +10,16 @@ from cachebind.backends.redis import (
     replace_key,
     sugadd_command,
     sugget_command,
-    swap_key,
 )
 from cachebind.storage.copyable import CopyableStorage
 from cachebind.storage.droppable import DroppableStorage
 from cachebind.storage.mergeable import MergeableStorage
 from cachebind.storage.replaceable import ReplaceableStorage
-from cachebind.storage.snapshotable import SnapshotableStorage
 from cachebind.storage.tries.storage import TrieStorage
 
 
 class RedisTrieStorage(
     TrieStorage[Redis, str],
-    SnapshotableStorage[Redis],
     ReplaceableStorage[Redis],
     MergeableStorage[Redis],
     CopyableStorage[Redis],
@@ -90,9 +87,6 @@ class RedisTrieStorage(
 
     def length(self, client: Redis, name: str) -> int:
         return length_value(client.execute_command("FT.SUGLEN", name))
-
-    def snapshot(self, client: Redis, name: str) -> str:
-        return swap_key(client, name)
 
     def replace(self, client: Redis, source: str, dest: str) -> None:
         replace_key(client, source, dest)

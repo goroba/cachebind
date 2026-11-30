@@ -6,7 +6,7 @@ from typing import Self, cast
 
 from cachebind.indexes._merge import async_merge_context
 from cachebind.indexes._update import async_update_context
-from cachebind.indexes._replace import async_replace_context, async_snapshot_context
+from cachebind.indexes._replace import async_replace_context
 from cachebind.indexes._serializer import resolve_serializer
 from cachebind.indexes._breadcrumb import storage_identifier
 from cachebind.indexes.droppable import AsyncDroppableIndex
@@ -16,7 +16,6 @@ from cachebind.indexes.mergeable import AsyncMergeableIndex
 from cachebind.backends.redis.ordered_set import validate_range
 from cachebind.indexes.ordered_sets.base import OrderedSetBase
 from cachebind.indexes.replaceable import AsyncReplaceableIndex
-from cachebind.indexes.snapshotable import AsyncSnapshotableIndex
 from cachebind.indexes.updatable import AsyncUpdatableIndex
 from cachebind.serializers.serializer import Serializer
 from cachebind.storage.ordered_sets.async_storage import AsyncOrderedSetStorage
@@ -26,7 +25,6 @@ BATCH = 100
 
 class AsyncOrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
     OrderedSetBase[ClientType, MemberType, StorageType],
-    AsyncSnapshotableIndex[ClientType],
     AsyncDroppableIndex[ClientType],
     AsyncReplaceableIndex[ClientType],
     AsyncMergeableIndex[ClientType],
@@ -193,12 +191,6 @@ class AsyncOrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
         raw = await self.storage.rev_range_with_scores(client, self.key, start, stop)
         members = serializer.mdeserialize([member for member, _score in raw])
         return list(zip(members, (score for _member, score in raw), strict=True))
-
-    @asynccontextmanager
-    async def snapshot(self, client: ClientType):
-        """Yield an unregistered index for the data that was live on enter; drop it on success."""
-        async with async_snapshot_context(self, client) as detached:
-            yield detached
 
     @asynccontextmanager
     async def replace(self, client: ClientType):

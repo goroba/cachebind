@@ -7,7 +7,7 @@ from typing import Self
 from cachebind.indexes._lease import lease_get_body
 from cachebind.indexes._merge import merge_context
 from cachebind.indexes._update import update_context
-from cachebind.indexes._replace import replace_context, snapshot_context
+from cachebind.indexes._replace import replace_context
 from cachebind.indexes._serializer import resolve_serializer
 from cachebind.indexes.droppable import DroppableIndex
 from cachebind.indexes.evictable import EvictableIndex
@@ -16,7 +16,6 @@ from cachebind.indexes.key_value.base import KeyValueBase
 from cachebind.indexes.leaseable import LeasableKeyValueIndex
 from cachebind.indexes.mergeable import MergeableIndex
 from cachebind.indexes.replaceable import ReplaceableIndex
-from cachebind.indexes.snapshotable import SnapshotableIndex
 from cachebind.indexes.updatable import UpdatableIndex
 from cachebind.serializers.serializer import Serializer
 from cachebind.storage.key_value.storage import KeyValueStorage
@@ -26,7 +25,6 @@ BATCH = 100
 
 class KeyValueIndex[ClientType, IdType: Hashable, ModelType, StorageType](
     KeyValueBase[ClientType, IdType, ModelType, StorageType],
-    SnapshotableIndex[ClientType],
     DroppableIndex[ClientType],
     ReplaceableIndex[ClientType],
     MergeableIndex[ClientType],
@@ -144,12 +142,6 @@ class KeyValueIndex[ClientType, IdType: Hashable, ModelType, StorageType](
         mapping = dict(zip(fields, values, strict=True))
         self.storage.mset(client, self.key, mapping, ttl=ttl)
         return [self.breadcrumbs.encode(self.key, field) for field in fields]
-
-    @contextmanager
-    def snapshot(self, client: ClientType):
-        """Yield an unregistered index for the data that was live on enter; drop it on success."""
-        with snapshot_context(self, client) as detached:
-            yield detached
 
     @contextmanager
     def replace(self, client: ClientType):

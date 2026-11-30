@@ -10,7 +10,6 @@ from cachebind.storage.key_value.storage import KeyValueStorage
 from cachebind.storage.leaseable import LeasableKeyValueStorage
 from cachebind.storage.mergeable import MergeableStorage
 from cachebind.storage.replaceable import ReplaceableStorage
-from cachebind.storage.snapshotable import SnapshotableStorage
 
 
 def _redis_key(name: str, field: str) -> str:
@@ -19,7 +18,6 @@ def _redis_key(name: str, field: str) -> str:
 
 class RedisStringStorage(
     KeyValueStorage[Redis, str, str],
-    SnapshotableStorage[Redis],
     ReplaceableStorage[Redis],
     MergeableStorage[Redis],
     CopyableStorage[Redis],
@@ -94,11 +92,6 @@ class RedisStringStorage(
         for key, value in mapping.items():
             pipe.set(key, value, ex=ttl)
         pipe.execute()
-
-    def snapshot(self, client: Redis, name: str) -> str:
-        raise NotImplementedError(
-            f"{type(self).__name__} keeps one Redis key per field and cannot snapshot"
-        )
 
     def replace(self, client: Redis, source: str, dest: str) -> None:
         raise NotImplementedError(

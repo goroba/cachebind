@@ -15,14 +15,12 @@ from cachebind import (
     AsyncIterableIndex,
     AsyncKeyValueIndex,
     AsyncReplaceableIndex,
-    AsyncSnapshotableIndex,
     DictSerializer,
     DroppableIndex,
     IntSerializer,
     IterableIndex,
     KeyValueIndex,
     ReplaceableIndex,
-    SnapshotableIndex,
     build_async_key_value_index,
     build_key_value_index,
     get_registry,
@@ -40,19 +38,15 @@ import client_indexes as client_build
 USER_ID = UUID("12345678-1234-5678-1234-567812345678")
 MOMENT = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
 
-
 class User(BaseModel):
     id: int
     name: str
 
-
 class UserSerializer(PydanticSerializer[User]):
     """Specialized serializer. Its value type is ``User``, not the open type variable."""
 
-
 class ActivitySerializer(DatetimeSerializer):
     """Concrete serializer subclass with no type arguments of its own."""
-
 
 class Color:
     def __init__(self, name: str) -> None:
@@ -61,7 +55,6 @@ class Color:
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Color) and self.name == other.name
 
-
 class ColorSerializer(Serializer[Color, str]):
     def serialize(self, value: Color) -> str:
         return value.name
@@ -69,10 +62,8 @@ class ColorSerializer(Serializer[Color, str]):
     def deserialize(self, value: str) -> Color:
         return Color(value)
 
-
 class Memory:
     pass
-
 
 class MemoryStorage(KeyValueStorage[Memory, str, str]):
     def __init__(self) -> None:
@@ -105,8 +96,6 @@ class MemoryStorage(KeyValueStorage[Memory, str, str]):
         for field, value in items.items():
             self.data[(name, field)] = value
 
-    def snapshot(self, client: Memory, name: str) -> str:
-        return f"{name}:swap"
 
     def drop(self, client: Memory, name: str) -> None:
         return None
@@ -114,21 +103,17 @@ class MemoryStorage(KeyValueStorage[Memory, str, str]):
     def iter(self, client: Memory, name: str) -> Iterator[tuple[str, str]]:
         return iter(())
 
-
 class BytesStorage(KeyValueStorage[Memory, str, bytes]):
     pass
 
-
 class UuidFieldStorage(KeyValueStorage[Memory, UUID, str]):
     pass
-
 
 def test_builders_are_public() -> None:
     import cachebind
 
     assert cachebind.build_key_value_index is build_key_value_index
     assert cachebind.build_async_key_value_index is build_async_key_value_index
-
 
 def test_sync_datetime_index_round_trip() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -154,7 +139,6 @@ def test_sync_datetime_index_round_trip() -> None:
     index.set(client, USER_ID, MOMENT)
     assert client.get(f"user_last_activities:{USER_ID}") == MOMENT.isoformat()
     assert index.get(client, USER_ID) == MOMENT
-
 
 def test_async_pydantic_index_round_trip() -> None:
     async def scenario() -> None:
@@ -186,7 +170,6 @@ def test_async_pydantic_index_round_trip() -> None:
 
     asyncio.run(scenario())
 
-
 def test_serializer_subclass_keeps_parent_types() -> None:
     index = build_key_value_index(
         "builder_activity_subclass",
@@ -197,7 +180,6 @@ def test_serializer_subclass_keeps_parent_types() -> None:
     )
     assert isinstance(index.serializer, ActivitySerializer)
     assert index.model is datetime
-
 
 def test_custom_serializer_and_storage_round_trip() -> None:
     storage = MemoryStorage()
@@ -216,7 +198,6 @@ def test_custom_serializer_and_storage_round_trip() -> None:
     assert storage.data[("builder_colors", str(USER_ID))] == "red"
     assert index.get(client, USER_ID) == Color("red")
 
-
 def test_specialized_serializer_uses_its_model() -> None:
     index = build_async_key_value_index(
         "builder_user_serializer",
@@ -227,7 +208,6 @@ def test_specialized_serializer_uses_its_model() -> None:
     )
     assert index.model is User
     assert isinstance(index.serializer, UserSerializer)
-
 
 def test_duplicate_key() -> None:
     first = client_build.build_key_value_index(
@@ -249,7 +229,6 @@ def test_duplicate_key() -> None:
         )
     assert get_registry(Memory).get("builder_duplicate") is first
 
-
 def test_different_clients_can_share_an_index_key() -> None:
     memory = client_build.build_key_value_index(
         "client_shared_key",
@@ -270,7 +249,6 @@ def test_different_clients_can_share_an_index_key() -> None:
     assert get_registry(Redis).get("client_shared_key") is redis
     assert memory is not redis
 
-
 def test_dict_alias_matches_dict_serializer() -> None:
     index = client_build.build_key_value_index(
         "builder_dict_alias",
@@ -282,187 +260,6 @@ def test_dict_alias_matches_dict_serializer() -> None:
     )
     assert index.model == dict[str, Any]
     assert isinstance(index.serializer, DictSerializer)
-
-
-def test_hash_index_snapshot_detaches_data() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_key_value_index(
-        "swap_hash_users",
-        id_type=int,
-        model_type=int,
-        serializer=IntSerializer(),
-        storage=RedisHashStorage(),
-    )
-    assert isinstance(index, SnapshotableIndex)
-    assert isinstance(index, DroppableIndex)
-    assert isinstance(index, IterableIndex)
-    index.set(client, 1, 10)
-    with index.snapshot(client) as snapshot:
-        registry = get_registry(Redis)
-        assert registry.get("swap_hash_users") is index
-        assert snapshot is not index
-        assert snapshot.key.startswith("swap_hash_users:swap:")
-        assert snapshot.key not in registry
-        assert index.get(client, 1) is None
-        assert snapshot.get(client, 1) == 10
-        index.set(client, 2, 20)
-        assert index.get(client, 2) == 20
-        assert snapshot.get(client, 2) is None
-        assert set(snapshot.iter(client)) == {("1", 10)}
-    assert registry.get("swap_hash_users") is index
-    assert index.get(client, 2) == 20
-    assert snapshot.get(client, 1) is None
-
-
-def test_hash_index_snapshot_of_missing_key() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_key_value_index(
-        "swap_hash_missing",
-        id_type=int,
-        model_type=int,
-        serializer=IntSerializer(),
-        storage=RedisHashStorage(),
-    )
-    with index.snapshot(client) as snapshot:
-        assert get_registry(Redis).get("swap_hash_missing") is index
-        assert snapshot.key not in get_registry(Redis)
-        assert index.get(client, 1) is None
-        assert snapshot.get(client, 1) is None
-        assert list(index.iter(client)) == []
-        assert list(snapshot.iter(client)) == []
-    index.drop(client)
-
-
-def test_async_hash_index_snapshot_detaches_data() -> None:
-    async def scenario() -> None:
-        client = fakeredis.FakeAsyncRedis(decode_responses=True)
-        index = build_async_key_value_index(
-            "async_swap_hash_users",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncRedisHashStorage(),
-        )
-        assert isinstance(index, AsyncSnapshotableIndex)
-        assert isinstance(index, AsyncDroppableIndex)
-        assert isinstance(index, AsyncIterableIndex)
-        try:
-            await index.set(client, 1, 10)
-            async with index.snapshot(client) as snapshot:
-                registry = get_registry(AsyncRedis)
-                assert registry.get("async_swap_hash_users") is index
-                assert snapshot is not index
-                assert snapshot.key not in registry
-                assert await index.get(client, 1) is None
-                assert await snapshot.get(client, 1) == 10
-                await index.set(client, 2, 20)
-                assert await index.get(client, 2) == 20
-                assert await snapshot.get(client, 2) is None
-                assert {item async for item in snapshot.iter(client)} == {("1", 10)}
-            assert registry.get("async_swap_hash_users") is index
-            assert await index.get(client, 2) == 20
-            assert await snapshot.get(client, 1) is None
-
-            missing = build_async_key_value_index(
-                "async_swap_hash_missing",
-                id_type=int,
-                model_type=int,
-                serializer=IntSerializer(),
-                storage=AsyncRedisHashStorage(),
-            )
-            async with missing.snapshot(client) as empty:
-                assert registry.get("async_swap_hash_missing") is missing
-                assert empty.key not in registry
-                assert await missing.get(client, 1) is None
-                assert await empty.get(client, 1) is None
-                assert [item async for item in missing.iter(client)] == []
-                assert [item async for item in empty.iter(client)] == []
-            await missing.drop(client)
-        finally:
-            await client.aclose()
-
-    asyncio.run(scenario())
-
-
-def test_hash_index_snapshot_failure_preserves_data() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_key_value_index(
-        "swap_hash_users_fail",
-        id_type=int,
-        model_type=int,
-        serializer=IntSerializer(),
-        storage=RedisHashStorage(),
-    )
-    index.set(client, 1, 10)
-    with pytest.raises(RuntimeError):
-        with index.snapshot(client) as snapshot:
-            assert snapshot.get(client, 1) == 10
-            raise RuntimeError
-    assert snapshot.get(client, 1) == 10
-    assert index.get(client, 1) is None
-
-
-def test_hash_index_snapshot_success_drops_data() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_key_value_index(
-        "swap_hash_users_drop",
-        id_type=int,
-        model_type=int,
-        serializer=IntSerializer(),
-        storage=RedisHashStorage(),
-    )
-    index.set(client, 1, 10)
-    with index.snapshot(client) as snapshot:
-        assert snapshot.get(client, 1) == 10
-    assert snapshot.get(client, 1) is None
-    assert index.get(client, 1) is None
-
-
-def test_async_hash_index_snapshot_failure_preserves_data() -> None:
-    async def scenario() -> None:
-        client = fakeredis.FakeAsyncRedis(decode_responses=True)
-        index = build_async_key_value_index(
-            "async_swap_hash_users_fail",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncRedisHashStorage(),
-        )
-        try:
-            await index.set(client, 1, 10)
-            with pytest.raises(RuntimeError):
-                async with index.snapshot(client) as snapshot:
-                    assert await snapshot.get(client, 1) == 10
-                    raise RuntimeError
-            assert await snapshot.get(client, 1) == 10
-            assert await index.get(client, 1) is None
-        finally:
-            await client.aclose()
-
-    asyncio.run(scenario())
-
-
-def test_async_hash_index_snapshot_success_drops_data() -> None:
-    async def scenario() -> None:
-        client = fakeredis.FakeAsyncRedis(decode_responses=True)
-        index = build_async_key_value_index(
-            "async_swap_hash_users_drop",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncRedisHashStorage(),
-        )
-        try:
-            await index.set(client, 1, 10)
-            async with index.snapshot(client) as snapshot:
-                assert await snapshot.get(client, 1) == 10
-            assert await snapshot.get(client, 1) is None
-            assert await index.get(client, 1) is None
-        finally:
-            await client.aclose()
-
-    asyncio.run(scenario())
-
 
 def test_hash_index_replace_publishes_staging() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -483,7 +280,6 @@ def test_hash_index_replace_publishes_staging() -> None:
     assert index.get(client, 1) == 10
     assert index.get(client, 99) is None
 
-
 def test_hash_index_replace_failure_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_key_value_index(
@@ -500,7 +296,6 @@ def test_hash_index_replace_failure_preserves_live() -> None:
             raise RuntimeError
     assert index.get(client, 99) == 99
     assert index.get(client, 1) is None
-
 
 def test_async_hash_index_replace_publishes_staging() -> None:
     async def scenario() -> None:
@@ -523,7 +318,6 @@ def test_async_hash_index_replace_publishes_staging() -> None:
 
     asyncio.run(scenario())
 
-
 def test_hash_index_merge_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_key_value_index(
@@ -544,7 +338,6 @@ def test_hash_index_merge_preserves_live() -> None:
     assert index.get(client, 1) == 10
     assert index.get(client, 99) == 10
 
-
 def test_hash_index_merge_failure_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_key_value_index(
@@ -562,7 +355,6 @@ def test_hash_index_merge_failure_preserves_live() -> None:
     assert index.get(client, 99) == 99
     assert index.get(client, 1) is None
 
-
 def test_hash_index_merge_empty_is_noop() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_key_value_index(
@@ -576,7 +368,6 @@ def test_hash_index_merge_empty_is_noop() -> None:
     with index.merge(client):
         pass
     assert index.get(client, 99) == 99
-
 
 def test_hash_index_update_commits_edited_copy() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -597,7 +388,6 @@ def test_hash_index_update_commits_edited_copy() -> None:
     assert index.get(client, 1) == 10
     assert index.get(client, 99) == 99
 
-
 def test_string_index_update_is_rejected() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_key_value_index(
@@ -610,7 +400,6 @@ def test_string_index_update_is_rejected() -> None:
     with pytest.raises(NotImplementedError):
         with index.update(client):
             pass
-
 
 def test_string_index_merge_is_rejected() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -625,7 +414,6 @@ def test_string_index_merge_is_rejected() -> None:
         with index.merge(client):
             pass
 
-
 def test_string_index_replace_is_rejected() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_key_value_index(
@@ -639,7 +427,6 @@ def test_string_index_replace_is_rejected() -> None:
         with index.replace(client):
             pass
     assert get_registry(Redis).get("replace_string_users") is index
-
 
 def test_async_string_index_replace_is_rejected() -> None:
     async def scenario() -> None:
@@ -661,52 +448,6 @@ def test_async_string_index_replace_is_rejected() -> None:
 
     asyncio.run(scenario())
 
-
-def test_string_index_snapshot_is_rejected() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_key_value_index(
-        "swap_string_users",
-        id_type=int,
-        model_type=int,
-        serializer=IntSerializer(),
-        storage=RedisStringStorage(),
-    )
-    with pytest.raises(NotImplementedError):
-        with index.snapshot(client):
-            pass
-    with pytest.raises(NotImplementedError):
-        index.drop(client)
-    with pytest.raises(NotImplementedError):
-        index.iter(client)
-    assert get_registry(Redis).get("swap_string_users") is index
-
-
-def test_async_string_index_snapshot_is_rejected() -> None:
-    async def scenario() -> None:
-        client = fakeredis.FakeAsyncRedis(decode_responses=True)
-        index = build_async_key_value_index(
-            "async_swap_string_users",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncRedisStringStorage(),
-        )
-        try:
-            with pytest.raises(NotImplementedError):
-                async with index.snapshot(client):
-                    pass
-            with pytest.raises(NotImplementedError):
-                await index.drop(client)
-            with pytest.raises(NotImplementedError):
-                async for _item in index.iter(client):
-                    pass
-            assert get_registry(AsyncRedis).get("async_swap_string_users") is index
-        finally:
-            await client.aclose()
-
-    asyncio.run(scenario())
-
-
 class _BatchSerializer(Serializer[int, str]):
     def __init__(self) -> None:
         self.sizes: list[int] = []
@@ -720,7 +461,6 @@ class _BatchSerializer(Serializer[int, str]):
     def mdeserialize(self, values: Sequence[str]) -> list[int]:
         self.sizes.append(len(values))
         return [int(value) for value in values]
-
 
 class _ScanStorage(KeyValueStorage[Memory, str, str]):
     def get(self, client: Memory, name: str, field: str) -> str | None:
@@ -751,7 +491,6 @@ class _ScanStorage(KeyValueStorage[Memory, str, str]):
     def iter(self, client: Memory, name: str) -> Iterator[tuple[str, str]]:
         for number in range(250):
             yield str(number), str(number)
-
 
 def test_key_value_iter_deserializes_in_batches_of_100() -> None:
     serializer = _BatchSerializer()

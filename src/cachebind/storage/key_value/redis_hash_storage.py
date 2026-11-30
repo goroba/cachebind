@@ -12,7 +12,6 @@ from cachebind.backends.redis import (
     replace_key,
     required_text,
     scan_done,
-    swap_key,
     try_acquire_lease as redis_try_acquire_lease,
 )
 from cachebind.storage.copyable import CopyableStorage
@@ -22,12 +21,10 @@ from cachebind.storage.key_value.storage import KeyValueStorage
 from cachebind.storage.leaseable import LeasableKeyValueStorage
 from cachebind.storage.mergeable import MergeableStorage
 from cachebind.storage.replaceable import ReplaceableStorage
-from cachebind.storage.snapshotable import SnapshotableStorage
 
 
 class RedisHashStorage(
     KeyValueStorage[Redis, str, str],
-    SnapshotableStorage[Redis],
     ReplaceableStorage[Redis],
     MergeableStorage[Redis],
     CopyableStorage[Redis],
@@ -96,9 +93,6 @@ class RedisHashStorage(
         client.hset(name, mapping=mapping)
         if ttl is not None:
             client.hexpire(name, ttl, *mapping)
-
-    def snapshot(self, client: Redis, name: str) -> str:
-        return swap_key(client, name)
 
     def replace(self, client: Redis, source: str, dest: str) -> None:
         replace_key(client, source, dest)

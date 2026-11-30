@@ -9,13 +9,11 @@ from redis.asyncio import Redis as AsyncRedis
 from cachebind import (
     AsyncDroppableIndex,
     AsyncReplaceableIndex,
-    AsyncSnapshotableIndex,
     AsyncTrieIndex,
     DroppableIndex,
     IntSerializer,
     IterableIndex,
     ReplaceableIndex,
-    SnapshotableIndex,
     TrieIndex,
     build_async_ordered_set_index,
     build_async_trie_index,
@@ -35,14 +33,11 @@ from cachebind.storage.tries.storage import TrieStorage
 from test_redis_trie_storage import Scripted
 import client_indexes as client_build
 
-
 class Spy:
     pass
 
-
 class AsyncSpy:
     pass
-
 
 class TrieData:
     def __init__(self) -> None:
@@ -109,11 +104,6 @@ class TrieData:
         self.calls.append("length")
         return len(self.data.get(name, {}))
 
-    def snapshot(self, name: str) -> str:
-        self.calls.append("snapshot")
-        renamed = f"{name}:swap:{uuid4().hex}"
-        self.data[renamed] = self.data.pop(name, {})
-        return renamed
 
     def drop(self, name: str) -> None:
         self.calls.append("drop")
@@ -133,7 +123,6 @@ class TrieData:
         if bucket is None:
             return
         self.data[dest] = {key: value for key, value in bucket.items()}
-
 
 class MemoryTrie(TrieStorage[Spy, str]):
     def __init__(self, data: TrieData | None = None) -> None:
@@ -181,8 +170,6 @@ class MemoryTrie(TrieStorage[Spy, str]):
     def length(self, client: Spy, name: str) -> int:
         return self.data.length(name)
 
-    def snapshot(self, client: Spy, name: str) -> str:
-        return self.data.snapshot(name)
 
     def replace(self, client: Spy, source: str, dest: str) -> None:
         self.data.replace(source, dest)
@@ -195,7 +182,6 @@ class MemoryTrie(TrieStorage[Spy, str]):
 
     def drop(self, client: Spy, name: str) -> None:
         self.data.drop(name)
-
 
 class AsyncMemoryTrie(AsyncTrieStorage[AsyncSpy, str]):
     def __init__(self, data: TrieData | None = None) -> None:
@@ -243,8 +229,6 @@ class AsyncMemoryTrie(AsyncTrieStorage[AsyncSpy, str]):
     async def length(self, client: AsyncSpy, name: str) -> int:
         return self.data.length(name)
 
-    async def snapshot(self, client: AsyncSpy, name: str) -> str:
-        return self.data.snapshot(name)
 
     async def replace(self, client: AsyncSpy, source: str, dest: str) -> None:
         self.data.replace(source, dest)
@@ -257,7 +241,6 @@ class AsyncMemoryTrie(AsyncTrieStorage[AsyncSpy, str]):
 
     async def drop(self, client: AsyncSpy, name: str) -> None:
         self.data.drop(name)
-
 
 class CountingSerializer(Serializer[int, str]):
     def __init__(self) -> None:
@@ -276,17 +259,14 @@ class CountingSerializer(Serializer[int, str]):
         self.batches += 1
         return [int(value) for value in values]
 
-
 class BytesTrie(TrieStorage[Spy, bytes]):
     pass
-
 
 def test_trie_builders_are_public() -> None:
     import cachebind
 
     assert cachebind.build_trie_index is build_trie_index
     assert cachebind.build_async_trie_index is build_async_trie_index
-
 
 def test_trie_search_uses_serializer_kwarg() -> None:
     storage = MemoryTrie()
@@ -304,7 +284,6 @@ def test_trie_search_uses_serializer_kwarg() -> None:
     assert index.search(client, "P", serializer=override) == [1]
     assert override.batches == 1
     assert default.batches == 0
-
 
 def test_sync_trie_index_round_trip() -> None:
     storage = MemoryTrie()
@@ -350,7 +329,6 @@ def test_sync_trie_index_round_trip() -> None:
     index.remove(client, "Lisbon")
     assert index.length(client) == 3
 
-
 def test_async_trie_index_round_trip() -> None:
     async def scenario() -> None:
         storage = AsyncMemoryTrie()
@@ -375,7 +353,6 @@ def test_async_trie_index_round_trip() -> None:
 
     asyncio.run(scenario())
 
-
 def test_trie_search_deserializes_redis_payloads() -> None:
     client = Scripted(replies=[1, ["Paris", "1", "Prague", "2"]])
     serializer = CountingSerializer()
@@ -394,7 +371,6 @@ def test_trie_search_deserializes_redis_payloads() -> None:
         ("FT.SUGGET", "trie_redis_payloads", "P", "MAX", 10, "WITHPAYLOADS"),
     ]
 
-
 def test_duplicate_trie_key() -> None:
     client_build.build_trie_index(
         "trie_once",
@@ -411,7 +387,6 @@ def test_duplicate_trie_key() -> None:
             serializer=IntSerializer(),
             storage=MemoryTrie(),
         )
-
 
 def test_redis_and_async_redis_can_share_a_trie_key() -> None:
     from cachebind.storage.tries.async_redis_trie_storage import AsyncRedisTrieStorage
@@ -432,7 +407,6 @@ def test_redis_and_async_redis_can_share_a_trie_key() -> None:
     assert get_registry(Redis).get("shared_trie_key") is sync
     assert get_registry(AsyncRedis).get("shared_trie_key") is async_index
 
-
 def test_same_client_ordered_set_and_trie_indexes_share_a_registry() -> None:
     from cachebind.storage.tries.redis_trie_storage import RedisTrieStorage
 
@@ -451,7 +425,6 @@ def test_same_client_ordered_set_and_trie_indexes_share_a_registry() -> None:
     registry = get_registry(Redis)
     assert registry.get("registry_trie") is trie
     assert registry.get("registry_trie_ordered") is ordered
-
 
 def test_same_async_client_ordered_set_and_trie_indexes_share_a_registry() -> None:
     from cachebind.storage.tries.async_redis_trie_storage import AsyncRedisTrieStorage
@@ -472,9 +445,6 @@ def test_same_async_client_ordered_set_and_trie_indexes_share_a_registry() -> No
     assert registry.get("async_registry_trie") is trie
     assert registry.get("async_registry_trie_ordered") is ordered
 
-
-
-
 def test_empty_trie_batches_do_not_call_storage() -> None:
     storage = MemoryTrie()
     index = client_build.build_trie_index(
@@ -490,7 +460,6 @@ def test_empty_trie_batches_do_not_call_storage() -> None:
     with pytest.raises(ValueError, match="trie limit"):
         index.search(client, "P", limit=0)
     assert storage.data.calls == []
-
 
 def test_async_empty_trie_batches_do_not_call_storage() -> None:
     storage = AsyncMemoryTrie()
@@ -511,76 +480,6 @@ def test_async_empty_trie_batches_do_not_call_storage() -> None:
     asyncio.run(scenario())
     assert storage.data.calls == []
 
-
-def test_trie_index_snapshot_detaches_data() -> None:
-    client = Spy()
-    index = client_build.build_trie_index(
-        "swap_cities",
-        client_type=Spy,
-        member_type=int,
-        serializer=IntSerializer(),
-        storage=MemoryTrie(),
-    )
-    assert isinstance(index, SnapshotableIndex)
-    assert isinstance(index, DroppableIndex)
-    assert not isinstance(index, IterableIndex)
-    index.add(client, "Paris", 1, 900.0)
-    index.add(client, "Lyon", 4, 400.0)
-    with index.snapshot(client) as snapshot:
-        registry = get_registry(Spy)
-        assert registry.get("swap_cities") is index
-        assert snapshot is not index
-        assert snapshot.key.startswith("swap_cities:swap:")
-        assert snapshot.key not in registry
-        assert index.length(client) == 0
-        assert snapshot.search(client, "P") == [1]
-        index.add(client, "Prague", 2, 700.0)
-        assert snapshot.search(client, "P") == [1]
-        assert index.search(client, "P") == [2]
-    assert registry.get("swap_cities") is index
-    assert snapshot.length(client) == 0
-    assert index.search(client, "P") == [2]
-
-    missing = client_build.build_trie_index(
-        "swap_cities_missing",
-        client_type=Spy,
-        member_type=int,
-        serializer=IntSerializer(),
-        storage=MemoryTrie(),
-    )
-    with missing.snapshot(client) as empty:
-        assert empty.key not in registry
-        assert missing.length(client) == 0
-        assert empty.length(client) == 0
-    missing.drop(client)
-
-
-def test_async_trie_index_snapshot_detaches_data() -> None:
-    async def scenario() -> None:
-        client = AsyncSpy()
-        index = client_build.build_async_trie_index(
-            "async_swap_cities",
-            client_type=AsyncSpy,
-            member_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncMemoryTrie(),
-        )
-        assert isinstance(index, AsyncSnapshotableIndex)
-        assert isinstance(index, AsyncDroppableIndex)
-        assert not isinstance(index, IterableIndex)
-        await index.add(client, "Paris", 1, 900.0)
-        async with index.snapshot(client) as snapshot:
-            registry = get_registry(AsyncSpy)
-            assert registry.get("async_swap_cities") is index
-            assert snapshot.key not in registry
-            assert await index.length(client) == 0
-            assert await snapshot.search(client, "P") == [1]
-        assert await snapshot.length(client) == 0
-        assert registry.get("async_swap_cities") is index
-
-    asyncio.run(scenario())
-
-
 def test_trie_index_update_commits_edited_copy() -> None:
     client = Spy()
     index = client_build.build_trie_index(
@@ -598,7 +497,6 @@ def test_trie_index_update_commits_edited_copy() -> None:
     assert index.search(client, "P") == [1]
     assert index.search(client, "O") == [99]
 
-
 def test_trie_index_merge_is_rejected() -> None:
     client = Spy()
     index = client_build.build_trie_index(
@@ -611,7 +509,6 @@ def test_trie_index_merge_is_rejected() -> None:
     with pytest.raises(NotImplementedError):
         with index.merge(client):
             pass
-
 
 def test_trie_index_replace_publishes_staging() -> None:
     client = Spy()
@@ -631,7 +528,6 @@ def test_trie_index_replace_publishes_staging() -> None:
     assert index.search(client, "P") == [1]
     assert index.length(client) == 1
 
-
 def test_trie_index_replace_failure_preserves_live() -> None:
     client = Spy()
     index = client_build.build_trie_index(
@@ -647,7 +543,6 @@ def test_trie_index_replace_failure_preserves_live() -> None:
             staging.add(client, "Paris", 1, 900.0)
             raise RuntimeError
     assert index.length(client) == 1
-
 
 def test_async_trie_index_replace_publishes_staging() -> None:
     async def scenario() -> None:

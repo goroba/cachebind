@@ -10,7 +10,6 @@ from cachebind.backends.redis import (
     replace_key,
     required_text,
     scan_done,
-    swap_key,
 )
 from cachebind.storage.copyable import CopyableStorage
 from cachebind.storage.droppable import DroppableStorage
@@ -18,12 +17,10 @@ from cachebind.storage.iterable import IterableStorage
 from cachebind.storage.mergeable import MergeableStorage
 from cachebind.storage.replaceable import ReplaceableStorage
 from cachebind.storage.sets.storage import SetStorage
-from cachebind.storage.snapshotable import SnapshotableStorage
 
 
 class RedisSetStorage(
     SetStorage[Redis, str],
-    SnapshotableStorage[Redis],
     ReplaceableStorage[Redis],
     MergeableStorage[Redis],
     CopyableStorage[Redis],
@@ -50,9 +47,6 @@ class RedisSetStorage(
 
     def contains(self, client: Redis, name: str, member: str) -> bool:
         return bool(client.sismember(name, member))
-
-    def snapshot(self, client: Redis, name: str) -> str:
-        return swap_key(client, name)
 
     def replace(self, client: Redis, source: str, dest: str) -> None:
         replace_key(client, source, dest)

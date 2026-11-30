@@ -1,4 +1,4 @@
-"""Shared replace and snapshot context managers for snapshot-capable indexes."""
+"""Shared replace context managers for replace-capable indexes."""
 
 from __future__ import annotations
 
@@ -16,46 +16,36 @@ def staging_key(live_key: str) -> str:
     return f"{live_key}:replace:{uuid4().hex}"
 
 
-def _assert_snapshot_capable_sync(index: Index, client: object) -> None:
-    probe = f"{index.key}:snapshot_capable:{uuid4().hex}"
-    try:
-        index.storage.snapshot(client, probe)
-    except NotImplementedError as exc:
-        raise NotImplementedError(
-            f"{type(index.storage).__name__} cannot snapshot a single-key index"
-        ) from exc
-
-
-async def _assert_snapshot_capable_async(index: Index, client: object) -> None:
-    probe = f"{index.key}:snapshot_capable:{uuid4().hex}"
-    try:
-        await index.storage.snapshot(client, probe)
-    except NotImplementedError as exc:
-        raise NotImplementedError(
-            f"{type(index.storage).__name__} cannot snapshot a single-key index"
-        ) from exc
+def _missing_rename_source(exc: BaseException) -> bool:
+    return "no such key" in str(exc).lower()
 
 
 def _assert_replaceable_sync(index: Index, client: object) -> None:
+    probe_src = f"{index.key}:replace_capable:{uuid4().hex}"
+    probe_dest = f"{probe_src}:dest"
     try:
-        _assert_snapshot_capable_sync(index, client)
+        index.storage.replace(client, probe_src, probe_dest)
     except NotImplementedError as exc:
         raise NotImplementedError(
             f"{type(index.storage).__name__} cannot replace a single-key index"
         ) from exc
+    except Exception as exc:
+        if not _missing_rename_source(exc):
+            raise
 
 
 async def _assert_replaceable_async(index: Index, client: object) -> None:
+    probe_src = f"{index.key}:replace_capable:{uuid4().hex}"
+    probe_dest = f"{probe_src}:dest"
     try:
-        await _assert_snapshot_capable_async(index, client)
+        await index.storage.replace(client, probe_src, probe_dest)
     except NotImplementedError as exc:
         raise NotImplementedError(
             f"{type(index.storage).__name__} cannot replace a single-key index"
         ) from exc
-
-
-def _missing_rename_source(exc: BaseException) -> bool:
-    return "no such key" in str(exc).lower()
+    except Exception as exc:
+        if not _missing_rename_source(exc):
+            raise
 
 
 def _replace_sync(index: Index, client: object, staging: Index) -> None:
@@ -112,28 +102,3 @@ async def async_replace_context(index: Index, client: object):
         raise
     else:
         await _replace_async(index, client, staging)
-
-
-@contextmanager
-def snapshot_context(index: Index, client: object):
-    _assert_snapshot_capable_sync(index, client)
-    snapshot = index.detach(index.storage.snapshot(client, index.key))
-    try:
-        yield snapshot
-    except BaseException:
-        raise
-    else:
-        snapshot.drop(client)
-
-
-@asynccontextmanager
-async def async_snapshot_context(index: Index, client: object):
-    await _assert_snapshot_capable_async(index, client)
-    swapped = await index.storage.snapshot(client, index.key)
-    snapshot = index.detach(swapped)
-    try:
-        yield snapshot
-    except BaseException:
-        raise
-    else:
-        await snapshot.drop(client)

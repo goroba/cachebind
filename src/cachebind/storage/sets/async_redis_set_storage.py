@@ -8,7 +8,6 @@ from cachebind.backends.redis import (
     async_copy_set,
     async_merge_set,
     async_replace_key,
-    async_swap_key,
     required_text,
     scan_done,
 )
@@ -18,12 +17,10 @@ from cachebind.storage.iterable import AsyncIterableStorage
 from cachebind.storage.mergeable import AsyncMergeableStorage
 from cachebind.storage.replaceable import AsyncReplaceableStorage
 from cachebind.storage.sets.async_storage import AsyncSetStorage
-from cachebind.storage.snapshotable import AsyncSnapshotableStorage
 
 
 class AsyncRedisSetStorage(
     AsyncSetStorage[AsyncRedis, str],
-    AsyncSnapshotableStorage[AsyncRedis],
     AsyncReplaceableStorage[AsyncRedis],
     AsyncMergeableStorage[AsyncRedis],
     AsyncCopyableStorage[AsyncRedis],
@@ -50,9 +47,6 @@ class AsyncRedisSetStorage(
 
     async def contains(self, client: AsyncRedis, name: str, member: str) -> bool:
         return bool(await client.sismember(name, member))
-
-    async def snapshot(self, client: AsyncRedis, name: str) -> str:
-        return await async_swap_key(client, name)
 
     async def replace(self, client: AsyncRedis, source: str, dest: str) -> None:
         await async_replace_key(client, source, dest)

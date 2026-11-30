@@ -10,13 +10,11 @@ from cachebind import (
     AsyncIterableIndex,
     AsyncOrderedSetIndex,
     AsyncReplaceableIndex,
-    AsyncSnapshotableIndex,
     DroppableIndex,
     IntSerializer,
     IterableIndex,
     OrderedSetIndex,
     ReplaceableIndex,
-    SnapshotableIndex,
     build_async_key_value_index,
     build_async_ordered_set_index,
     build_async_set_index,
@@ -36,10 +34,8 @@ from cachebind.storage.sets.async_redis_set_storage import AsyncRedisSetStorage
 from cachebind.storage.sets.redis_set_storage import RedisSetStorage
 import client_indexes as client_build
 
-
 class Spy:
     pass
-
 
 class SpyOrderedSet(OrderedSetStorage[Spy, str]):
     def __init__(self) -> None:
@@ -89,10 +85,8 @@ class SpyOrderedSet(OrderedSetStorage[Spy, str]):
         self.called = True
         return []
 
-
 class AsyncSpy:
     pass
-
 
 class AsyncSpyOrderedSet(AsyncOrderedSetStorage[AsyncSpy, str]):
     def __init__(self) -> None:
@@ -144,17 +138,14 @@ class AsyncSpyOrderedSet(AsyncOrderedSetStorage[AsyncSpy, str]):
         self.called = True
         return []
 
-
 class BytesOrderedSet(OrderedSetStorage[Spy, bytes]):
     pass
-
 
 def test_ordered_set_builders_are_public() -> None:
     import cachebind
 
     assert cachebind.build_ordered_set_index is build_ordered_set_index
     assert cachebind.build_async_ordered_set_index is build_async_ordered_set_index
-
 
 def test_sync_ordered_set_index_round_trip() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -217,7 +208,6 @@ def test_sync_ordered_set_index_round_trip() -> None:
     index.remove(client, 1)
     assert index.contains(client, 1) is False
     assert index.range(client, 0, -1) == []
-
 
 def test_async_ordered_set_index_round_trip() -> None:
     async def scenario() -> None:
@@ -293,7 +283,6 @@ def test_async_ordered_set_index_round_trip() -> None:
 
     asyncio.run(scenario())
 
-
 def test_duplicate_ordered_set_key() -> None:
     first = build_ordered_set_index(
         "ordered_duplicate",
@@ -309,7 +298,6 @@ def test_duplicate_ordered_set_key() -> None:
             storage=RedisOrderedSetStorage(),
         )
     assert get_registry(Redis).get("ordered_duplicate") is first
-
 
 def test_redis_and_async_redis_can_share_an_ordered_set_key() -> None:
     sync = build_ordered_set_index(
@@ -327,7 +315,6 @@ def test_redis_and_async_redis_can_share_an_ordered_set_key() -> None:
     assert get_registry(Redis).get("ordered_sync_async") is sync
     assert get_registry(AsyncRedis).get("ordered_sync_async") is async_index
 
-
 def test_same_client_set_and_ordered_set_indexes_share_a_registry() -> None:
     existing = build_set_index(
         "ordered_shared_set",
@@ -343,7 +330,6 @@ def test_same_client_set_and_ordered_set_indexes_share_a_registry() -> None:
             storage=RedisOrderedSetStorage(),
         )
     assert get_registry(Redis).get("ordered_shared_set") is existing
-
 
 def test_same_client_key_value_and_ordered_set_indexes_share_a_registry() -> None:
     existing = build_key_value_index(
@@ -362,7 +348,6 @@ def test_same_client_key_value_and_ordered_set_indexes_share_a_registry() -> Non
         )
     assert get_registry(Redis).get("ordered_shared_users") is existing
 
-
 def test_same_async_client_set_and_ordered_set_indexes_share_a_registry() -> None:
     existing = build_async_set_index(
         "async_ordered_shared_set",
@@ -378,7 +363,6 @@ def test_same_async_client_set_and_ordered_set_indexes_share_a_registry() -> Non
             storage=AsyncRedisOrderedSetStorage(),
         )
     assert get_registry(AsyncRedis).get("async_ordered_shared_set") is existing
-
 
 def test_same_async_client_key_value_and_ordered_set_indexes_share_a_registry() -> None:
     existing = build_async_key_value_index(
@@ -396,9 +380,6 @@ def test_same_async_client_key_value_and_ordered_set_indexes_share_a_registry() 
             storage=AsyncRedisOrderedSetStorage(),
         )
     assert get_registry(AsyncRedis).get("async_ordered_shared_users") is existing
-
-
-
 
 def test_empty_ordered_set_batches_do_not_call_storage() -> None:
     storage = SpyOrderedSet()
@@ -421,7 +402,6 @@ def test_empty_ordered_set_batches_do_not_call_storage() -> None:
     with pytest.raises(ValueError):
         index.rev_range_with_scores(client, -1, -3)
     assert storage.called is False
-
 
 def test_async_empty_ordered_set_batches_do_not_call_storage() -> None:
     storage = AsyncSpyOrderedSet()
@@ -448,101 +428,6 @@ def test_async_empty_ordered_set_batches_do_not_call_storage() -> None:
 
     asyncio.run(scenario())
     assert storage.called is False
-
-
-def test_ordered_set_index_snapshot_detaches_data() -> None:
-    client = fakeredis.FakeRedis(decode_responses=True)
-    index = build_ordered_set_index(
-        "swap_leaderboard",
-        member_type=int,
-        serializer=IntSerializer(),
-        storage=RedisOrderedSetStorage(),
-    )
-    assert isinstance(index, SnapshotableIndex)
-    assert isinstance(index, DroppableIndex)
-    assert isinstance(index, IterableIndex)
-    index.add(client, 2, 2.0)
-    index.add(client, 1, 1.0)
-    with index.snapshot(client) as snapshot:
-        registry = get_registry(Redis)
-        assert registry.get("swap_leaderboard") is index
-        assert snapshot is not index
-        assert snapshot.key.startswith("swap_leaderboard:swap:")
-        assert snapshot.key not in registry
-        assert index.score(client, 1) is None
-        assert snapshot.score(client, 1) == 1.0
-        assert list(snapshot.iter(client)) == [(1, 1.0), (2, 2.0)]
-        index.add(client, 3, 3.0)
-        assert index.score(client, 3) == 3.0
-        assert snapshot.score(client, 3) is None
-        assert list(snapshot.iter(client)) == [(1, 1.0), (2, 2.0)]
-    assert registry.get("swap_leaderboard") is index
-    assert index.score(client, 3) == 3.0
-    assert snapshot.score(client, 1) is None
-
-    missing = build_ordered_set_index(
-        "swap_leaderboard_missing",
-        member_type=int,
-        serializer=IntSerializer(),
-        storage=RedisOrderedSetStorage(),
-    )
-    with missing.snapshot(client) as empty:
-        assert registry.get("swap_leaderboard_missing") is missing
-        assert empty.key not in registry
-        assert missing.score(client, 1) is None
-        assert empty.score(client, 1) is None
-        assert list(missing.iter(client)) == []
-        assert list(empty.iter(client)) == []
-    missing.drop(client)
-
-
-def test_async_ordered_set_index_snapshot_detaches_data() -> None:
-    async def scenario() -> None:
-        client = fakeredis.FakeAsyncRedis(decode_responses=True)
-        index = build_async_ordered_set_index(
-            "async_swap_leaderboard",
-            member_type=int,
-            serializer=IntSerializer(),
-            storage=AsyncRedisOrderedSetStorage(),
-        )
-        assert isinstance(index, AsyncSnapshotableIndex)
-        try:
-            await index.add(client, 2, 2.0)
-            await index.add(client, 1, 1.0)
-            async with index.snapshot(client) as snapshot:
-                registry = get_registry(AsyncRedis)
-                assert registry.get("async_swap_leaderboard") is index
-                assert snapshot is not index
-                assert snapshot.key not in registry
-                assert await index.score(client, 1) is None
-                assert await snapshot.score(client, 1) == 1.0
-                assert [item async for item in snapshot.iter(client)] == [(1, 1.0), (2, 2.0)]
-                await index.add(client, 3, 3.0)
-                assert await index.score(client, 3) == 3.0
-                assert await snapshot.score(client, 3) is None
-                assert [item async for item in snapshot.iter(client)] == [(1, 1.0), (2, 2.0)]
-            assert registry.get("async_swap_leaderboard") is index
-            assert await index.score(client, 3) == 3.0
-            assert await snapshot.score(client, 1) is None
-
-            missing = build_async_ordered_set_index(
-                "async_swap_leaderboard_missing",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=AsyncRedisOrderedSetStorage(),
-            )
-            async with missing.snapshot(client) as empty:
-                assert registry.get("async_swap_leaderboard_missing") is missing
-                assert await missing.score(client, 1) is None
-                assert await empty.score(client, 1) is None
-                assert [item async for item in missing.iter(client)] == []
-                assert [item async for item in empty.iter(client)] == []
-            await missing.drop(client)
-        finally:
-            await client.aclose()
-
-    asyncio.run(scenario())
-
 
 def test_ordered_set_index_replace_publishes_staging() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -571,7 +456,6 @@ def test_ordered_set_index_replace_publishes_staging() -> None:
     assert client.exists(staging_key) == 0
     assert staging.score(client, 1) is None
 
-
 def test_ordered_set_index_replace_failure_drops_staging() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -592,7 +476,6 @@ def test_ordered_set_index_replace_failure_drops_staging() -> None:
     assert staging_key is not None
     assert client.exists(staging_key) == 0
 
-
 def test_ordered_set_index_replace_empty_clears_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -606,7 +489,6 @@ def test_ordered_set_index_replace_empty_clears_live() -> None:
         pass
     assert index.score(client, 99) is None
     assert list(index.iter(client)) == []
-
 
 def test_async_ordered_set_index_replace_publishes_staging() -> None:
     async def scenario() -> None:
@@ -637,7 +519,6 @@ def test_async_ordered_set_index_replace_publishes_staging() -> None:
 
     asyncio.run(scenario())
 
-
 def test_ordered_set_index_update_commits_edited_copy() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -664,7 +545,6 @@ def test_ordered_set_index_update_commits_edited_copy() -> None:
     assert staging_key is not None
     assert client.exists(staging_key) == 0
 
-
 def test_ordered_set_index_update_failure_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -685,7 +565,6 @@ def test_ordered_set_index_update_failure_preserves_live() -> None:
     assert staging_key is not None
     assert client.exists(staging_key) == 0
 
-
 def test_ordered_set_index_update_noop_body_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -700,7 +579,6 @@ def test_ordered_set_index_update_noop_body_preserves_live() -> None:
         pass
     assert index.score(client, 1) == 10.0
     assert index.score(client, 99) == 99.0
-
 
 def test_ordered_set_index_merge_preserves_live_and_collisions() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
@@ -728,7 +606,6 @@ def test_ordered_set_index_merge_preserves_live_and_collisions() -> None:
     assert staging_key is not None
     assert client.exists(staging_key) == 0
 
-
 def test_ordered_set_index_merge_failure_preserves_live() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -749,7 +626,6 @@ def test_ordered_set_index_merge_failure_preserves_live() -> None:
     assert staging_key is not None
     assert client.exists(staging_key) == 0
 
-
 def test_ordered_set_index_merge_empty_is_noop() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     index = build_ordered_set_index(
@@ -762,7 +638,6 @@ def test_ordered_set_index_merge_empty_is_noop() -> None:
     with index.merge(client):
         pass
     assert index.score(client, 99) == 99.0
-
 
 def test_async_ordered_set_index_merge_preserves_live() -> None:
     async def scenario() -> None:
@@ -784,7 +659,6 @@ def test_async_ordered_set_index_merge_preserves_live() -> None:
         await client.aclose()
 
     asyncio.run(scenario())
-
 
 def test_async_ordered_set_index_replace_failure_drops_staging() -> None:
     async def scenario() -> None:

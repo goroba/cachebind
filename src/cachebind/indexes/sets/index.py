@@ -6,7 +6,7 @@ from typing import Self, cast
 
 from cachebind.indexes._merge import merge_context
 from cachebind.indexes._update import update_context
-from cachebind.indexes._replace import replace_context, snapshot_context
+from cachebind.indexes._replace import replace_context
 from cachebind.indexes._serializer import resolve_serializer
 from cachebind.indexes._breadcrumb import storage_identifier
 from cachebind.indexes.droppable import DroppableIndex
@@ -15,7 +15,6 @@ from cachebind.indexes.iterable import IterableIndex
 from cachebind.indexes.mergeable import MergeableIndex
 from cachebind.indexes.replaceable import ReplaceableIndex
 from cachebind.indexes.sets.base import SetBase
-from cachebind.indexes.snapshotable import SnapshotableIndex
 from cachebind.indexes.updatable import UpdatableIndex
 from cachebind.serializers.serializer import Serializer
 from cachebind.storage.sets.storage import SetStorage
@@ -25,7 +24,6 @@ BATCH = 100
 
 class SetIndex[ClientType, MemberType, StorageType: Hashable](
     SetBase[ClientType, MemberType, StorageType],
-    SnapshotableIndex[ClientType],
     DroppableIndex[ClientType],
     ReplaceableIndex[ClientType],
     MergeableIndex[ClientType],
@@ -106,12 +104,6 @@ class SetIndex[ClientType, MemberType, StorageType: Hashable](
         """Return whether ``member`` is in the set."""
         serializer = resolve_serializer(self.serializer, kwargs)
         return self.storage.contains(client, self.key, serializer.serialize(member))
-
-    @contextmanager
-    def snapshot(self, client: ClientType):
-        """Yield an unregistered index for the data that was live on enter; drop it on success."""
-        with snapshot_context(self, client) as detached:
-            yield detached
 
     @contextmanager
     def replace(self, client: ClientType):

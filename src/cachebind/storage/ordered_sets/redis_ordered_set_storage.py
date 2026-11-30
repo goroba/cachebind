@@ -13,7 +13,6 @@ from cachebind.backends.redis import (
     rank_value,
     replace_key,
     score_value,
-    swap_key,
     zset_windows,
 )
 from cachebind.storage.copyable import CopyableStorage
@@ -22,12 +21,10 @@ from cachebind.storage.iterable import IterableStorage
 from cachebind.storage.mergeable import MergeableStorage
 from cachebind.storage.ordered_sets.storage import OrderedSetStorage
 from cachebind.storage.replaceable import ReplaceableStorage
-from cachebind.storage.snapshotable import SnapshotableStorage
 
 
 class RedisOrderedSetStorage(
     OrderedSetStorage[Redis, str],
-    SnapshotableStorage[Redis],
     ReplaceableStorage[Redis],
     MergeableStorage[Redis],
     CopyableStorage[Redis],
@@ -83,9 +80,6 @@ class RedisOrderedSetStorage(
     ) -> list[tuple[str, float]]:
         validate_range(start, stop)
         return pairs_from_range(client.zrevrange(name, start, stop, withscores=True))
-
-    def snapshot(self, client: Redis, name: str) -> str:
-        return swap_key(client, name)
 
     def replace(self, client: Redis, source: str, dest: str) -> None:
         replace_key(client, source, dest)

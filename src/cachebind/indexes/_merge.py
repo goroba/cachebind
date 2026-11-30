@@ -1,4 +1,4 @@
-"""Shared merge context managers for snapshot-capable indexes."""
+"""Shared merge context managers for merge-capable indexes."""
 
 from __future__ import annotations
 
