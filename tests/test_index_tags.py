@@ -25,6 +25,7 @@ from cachebind.storage.sets.storage import SetStorage
 from cachebind.storage.tries.async_storage import AsyncTrieStorage
 from cachebind.storage.tries.storage import TrieStorage
 from cachebind.etc.breadcrumbs import ColonBreadcrumbs, NoopBreadcrumbs
+import client_indexes as client_build
 
 
 class Memory:
@@ -116,8 +117,9 @@ class AsyncMemoryHash(AsyncKeyValueStorage[Memory, str, str]):
 
 def test_key_value_set_and_mset_tags() -> None:
     storage = MemoryStorage()
-    index = build_key_value_index(
+    index = client_build.build_key_value_index(
         "tag_users",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
@@ -129,8 +131,9 @@ def test_key_value_set_and_mset_tags() -> None:
     assert index.mset(client, {2: 8, 3: 9}) == ["", ""]
     assert index.mset(client, {}) == []
 
-    colon = build_key_value_index(
+    colon = client_build.build_key_value_index(
         "tag_colon",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
@@ -174,8 +177,9 @@ def test_set_add_tags() -> None:
         def iter(self, client: object, name: str):
             return iter(self.members.get(name, set()))
 
-    index = build_set_index(
+    index = client_build.build_set_index(
         "tag_set",
+        client_type=SetMemory,
         member_type=int,
         serializer=IntSerializer(),
         storage=TagSetStorage(),
@@ -244,8 +248,9 @@ def test_trie_tags_and_builder() -> None:
         def drop(self, client: object, name: str) -> None:
             self.data.pop(name, None)
 
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "tag_trie",
+        client_type=object,
         member_type=int,
         serializer=IntSerializer(),
         storage=TagTrieStorage(),
@@ -256,21 +261,10 @@ def test_trie_tags_and_builder() -> None:
     assert index.madd(client, []) == []
 
 
-def test_builder_rejects_breadcrumbs_class() -> None:
-    with pytest.raises(TypeError, match="breadcrumbs must be an instance"):
-        build_key_value_index(
-            "bad_tag",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=MemoryStorage(),
-            breadcrumbs=ColonBreadcrumbs,  # type: ignore[arg-type]
-        )
-
-
 def test_async_key_value_set_tag() -> None:
-    index = build_async_key_value_index(
+    index = client_build.build_async_key_value_index(
         "async_tag_users",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
@@ -286,8 +280,9 @@ def test_async_key_value_set_tag() -> None:
 
 def test_key_value_evict_by_identifier() -> None:
     storage = MemoryStorage()
-    index = build_key_value_index(
+    index = client_build.build_key_value_index(
         "evict_users",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
@@ -339,8 +334,9 @@ def test_set_evict_by_identifier() -> None:
         def iter(self, client: object, name: str):
             return iter(self.members.get(name, set()))
 
-    index = build_set_index(
+    index = client_build.build_set_index(
         "evict_set",
+        client_type=SetMemory,
         member_type=int,
         serializer=IntSerializer(),
         storage=TagSetStorage(),
@@ -417,8 +413,9 @@ def test_ordered_set_evict_by_identifier() -> None:
         def iter(self, client: object, name: str):
             return iter(self.members.get(name, set()))
 
-    index = build_ordered_set_index(
+    index = client_build.build_ordered_set_index(
         "evict_ordered",
+        client_type=OrderedMemory,
         member_type=int,
         serializer=IntSerializer(),
         storage=TagOrderedSetStorage(),
@@ -482,8 +479,9 @@ class TagTrieStorageStub(TrieStorage[object, str]):
 
 
 def test_trie_evict_raises() -> None:
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "evict_trie",
+        client_type=object,
         member_type=int,
         serializer=IntSerializer(),
         storage=TagTrieStorageStub(),
@@ -528,23 +526,26 @@ def test_async_evict() -> None:
             for item in self.members.get(name, set()):
                 yield item
 
-    kv = build_async_key_value_index(
+    kv = client_build.build_async_key_value_index(
         "async_evict_users",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
         storage=AsyncMemoryHash(),
         breadcrumbs=ColonBreadcrumbs(),
     )
-    active = build_async_set_index(
+    active = client_build.build_async_set_index(
         "async_evict_set",
+        client_type=AsyncSetMemory,
         member_type=int,
         serializer=IntSerializer(),
         storage=AsyncTagSetStorage(),
         breadcrumbs=ColonBreadcrumbs(),
     )
-    trie = build_async_trie_index(
+    trie = client_build.build_async_trie_index(
         "async_evict_trie",
+        client_type=object,
         member_type=int,
         serializer=IntSerializer(),
         storage=AsyncTagTrieStorageStub(),

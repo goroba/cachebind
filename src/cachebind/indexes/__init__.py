@@ -1,6 +1,6 @@
 """Indexes bind a value to storage and register that binding by key."""
 
-from cachebind.indexes.base import Index, get_registry
+from cachebind.indexes.base import Index
 from cachebind.indexes.droppable import AsyncDroppableIndex, DroppableIndex
 from cachebind.indexes.evictable import AsyncEvictableIndex, EvictableIndex
 from cachebind.indexes.iterable import AsyncIterableIndex, IterableIndex
@@ -23,7 +23,7 @@ from cachebind.indexes.ordered_sets import (
     build_async_ordered_set_index,
     build_ordered_set_index,
 )
-from cachebind.indexes.registry import IndexRegistry
+from cachebind.indexes.registry import IndexRegistry, get_registry, register_index
 from cachebind.indexes.sets import (
     AsyncSetIndex,
     SetBase,
@@ -79,4 +79,5 @@ __all__ = [
     "build_set_index",
     "build_trie_index",
     "get_registry",
+    "register_index",
 ]

@@ -3,6 +3,8 @@ from collections.abc import Mapping, Sequence
 
 import fakeredis
 import pytest
+from redis import Redis
+from redis.asyncio import Redis as AsyncRedis
 
 from cachebind import AsyncKeyValueLockKeeper, KeyValueLockKeeper
 from cachebind.storage import (

@@ -6,7 +6,7 @@ from cachebind.backends.redis import (
     SCAN_COUNT,
     Redis,
     copy_zset,
-    empty_range,
+    validate_range,
     members_from_range,
     merge_zset,
     pairs_from_range,
@@ -62,30 +62,26 @@ class RedisOrderedSetStorage(
         return rank_value(client.zrank(name, member))
 
     def range(self, client: Redis, name: str, start: int, stop: int) -> list[str]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return members_from_range(client.zrange(name, start, stop))
 
     def range_with_scores(
         self, client: Redis, name: str, start: int, stop: int
     ) -> list[tuple[str, float]]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return pairs_from_range(client.zrange(name, start, stop, withscores=True))
 
     def rev_rank(self, client: Redis, name: str, member: str) -> int | None:
         return rank_value(client.zrevrank(name, member))
 
     def rev_range(self, client: Redis, name: str, start: int, stop: int) -> list[str]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return members_from_range(client.zrevrange(name, start, stop))
 
     def rev_range_with_scores(
         self, client: Redis, name: str, start: int, stop: int
     ) -> list[tuple[str, float]]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return pairs_from_range(client.zrevrange(name, start, stop, withscores=True))
 
     def snapshot(self, client: Redis, name: str) -> str:

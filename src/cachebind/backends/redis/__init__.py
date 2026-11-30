@@ -36,11 +36,11 @@ from cachebind.backends.redis.lease import (
     try_acquire_lease,
 )
 from cachebind.backends.redis.ordered_set import (
-    empty_range,
     members_from_range,
     pairs_from_range,
     rank_value,
     score_value,
+    validate_range,
 )
 from cachebind.backends.redis.trie import (
     DEFAULT_LIMIT,
@@ -77,7 +77,7 @@ __all__ = [
     "check_limit",
     "decode",
     "DEFAULT_LIMIT",
-    "empty_range",
+    "validate_range",
     "members_from_range",
     "merge_hash",
     "merge_set",

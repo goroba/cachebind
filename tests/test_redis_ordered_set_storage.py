@@ -1,6 +1,7 @@
 import asyncio
 
 import fakeredis
+import pytest
 
 from cachebind.storage import (
     AsyncIterableStorage,
@@ -68,8 +69,10 @@ def test_sync_ordered_set_storage_round_trip() -> None:
         ("c", 4.0),
     ]
     assert storage.range(client, "scores", 0, -1) == ["b", "a", "c"]
-    assert storage.range(client, "scores", 2, 0) == []
-    assert storage.range_with_scores(client, "scores", -1, -3) == []
+    with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+        storage.range(client, "scores", 2, 0)
+    with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+        storage.range_with_scores(client, "scores", -1, -3)
     assert storage.rev_rank(client, "scores", "c") == 0
     assert storage.rev_rank(client, "scores", "a") == 1
     assert storage.rev_rank(client, "scores", "b") == 2
@@ -79,8 +82,10 @@ def test_sync_ordered_set_storage_round_trip() -> None:
         ("a", 3.0),
         ("b", 2.0),
     ]
-    assert storage.rev_range(client, "scores", 2, 0) == []
-    assert storage.rev_range_with_scores(client, "scores", -1, -3) == []
+    with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+        storage.rev_range(client, "scores", 2, 0)
+    with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+        storage.rev_range_with_scores(client, "scores", -1, -3)
 
     storage.mremove(client, "scores", ["b", "c"])
     assert storage.contains(client, "scores", "b") is False
@@ -98,10 +103,14 @@ def test_sync_ordered_set_storage_empty_batches_do_not_call_redis() -> None:
 
     storage.madd(spy, "scores", [])  # type: ignore[arg-type]
     storage.mremove(spy, "scores", [])  # type: ignore[arg-type]
-    assert storage.range(spy, "scores", 2, 0) == []  # type: ignore[arg-type]
-    assert storage.range_with_scores(spy, "scores", -1, -3) == []  # type: ignore[arg-type]
-    assert storage.rev_range(spy, "scores", 2, 0) == []  # type: ignore[arg-type]
-    assert storage.rev_range_with_scores(spy, "scores", -1, -3) == []  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        storage.range(spy, "scores", 2, 0)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        storage.range_with_scores(spy, "scores", -1, -3)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        storage.rev_range(spy, "scores", 2, 0)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        storage.rev_range_with_scores(spy, "scores", -1, -3)  # type: ignore[arg-type]
     assert spy.called is False
 
 
@@ -137,8 +146,10 @@ def test_async_ordered_set_storage_round_trip() -> None:
                 ("c", 4.0),
             ]
             assert await storage.range(client, "scores", 0, -1) == ["b", "a", "c"]
-            assert await storage.range(client, "scores", 2, 0) == []
-            assert await storage.range_with_scores(client, "scores", -1, -3) == []
+            with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+                await storage.range(client, "scores", 2, 0)
+            with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+                await storage.range_with_scores(client, "scores", -1, -3)
             assert await storage.rev_rank(client, "scores", "c") == 0
             assert await storage.rev_rank(client, "scores", "a") == 1
             assert await storage.rev_rank(client, "scores", "b") == 2
@@ -148,8 +159,10 @@ def test_async_ordered_set_storage_round_trip() -> None:
                 ("a", 3.0),
                 ("b", 2.0),
             ]
-            assert await storage.rev_range(client, "scores", 2, 0) == []
-            assert await storage.rev_range_with_scores(client, "scores", -1, -3) == []
+            with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+                await storage.rev_range(client, "scores", 2, 0)
+            with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+                await storage.rev_range_with_scores(client, "scores", -1, -3)
 
             await storage.mremove(client, "scores", ["b", "c"])
             assert await storage.contains(client, "scores", "b") is False
@@ -172,10 +185,14 @@ def test_async_ordered_set_storage_empty_batches_do_not_call_redis() -> None:
     async def scenario() -> None:
         await storage.madd(spy, "scores", [])  # type: ignore[arg-type]
         await storage.mremove(spy, "scores", [])  # type: ignore[arg-type]
-        assert await storage.range(spy, "scores", 2, 0) == []  # type: ignore[arg-type]
-        assert await storage.range_with_scores(spy, "scores", -1, -3) == []  # type: ignore[arg-type]
-        assert await storage.rev_range(spy, "scores", 2, 0) == []  # type: ignore[arg-type]
-        assert await storage.rev_range_with_scores(spy, "scores", -1, -3) == []  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await storage.range(spy, "scores", 2, 0)  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await storage.range_with_scores(spy, "scores", -1, -3)  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await storage.rev_range(spy, "scores", 2, 0)  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await storage.rev_range_with_scores(spy, "scores", -1, -3)  # type: ignore[arg-type]
 
     asyncio.run(scenario())
     assert spy.called is False

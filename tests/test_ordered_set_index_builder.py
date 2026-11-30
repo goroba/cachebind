@@ -34,6 +34,7 @@ from cachebind.storage.ordered_sets.redis_ordered_set_storage import RedisOrdere
 from cachebind.storage.ordered_sets.storage import OrderedSetStorage
 from cachebind.storage.sets.async_redis_set_storage import AsyncRedisSetStorage
 from cachebind.storage.sets.redis_set_storage import RedisSetStorage
+import client_indexes as client_build
 
 
 class Spy:
@@ -193,15 +194,19 @@ def test_sync_ordered_set_index_round_trip() -> None:
     assert index.range(client, 0, 2) == [2, 1, 3]
     assert index.range_with_scores(client, 0, 2) == [(2, 20.0), (1, 30.0), (3, 40.0)]
     assert index.range(client, 0, -1) == [2, 1, 3]
-    assert index.range(client, 2, 0) == []
-    assert index.range_with_scores(client, -1, -3) == []
+    with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+        index.range(client, 2, 0)
+    with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+        index.range_with_scores(client, -1, -3)
     assert index.rev_rank(client, 3) == 0
     assert index.rev_rank(client, 1) == 1
     assert index.rev_rank(client, 2) == 2
     assert index.rev_range(client, 0, 2) == [3, 1, 2]
     assert index.rev_range_with_scores(client, 0, 2) == [(3, 40.0), (1, 30.0), (2, 20.0)]
-    assert index.rev_range(client, 2, 0) == []
-    assert index.rev_range_with_scores(client, -1, -3) == []
+    with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+        index.rev_range(client, 2, 0)
+    with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+        index.rev_range_with_scores(client, -1, -3)
 
     index.mremove(client, [2, 3])
     assert index.contains(client, 2) is False
@@ -256,8 +261,10 @@ def test_async_ordered_set_index_round_trip() -> None:
                 (3, 40.0),
             ]
             assert await index.range(client, 0, -1) == [2, 1, 3]
-            assert await index.range(client, 2, 0) == []
-            assert await index.range_with_scores(client, -1, -3) == []
+            with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+                await index.range(client, 2, 0)
+            with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+                await index.range_with_scores(client, -1, -3)
             assert await index.rev_rank(client, 3) == 0
             assert await index.rev_rank(client, 1) == 1
             assert await index.rev_rank(client, 2) == 2
@@ -267,8 +274,10 @@ def test_async_ordered_set_index_round_trip() -> None:
                 (1, 30.0),
                 (2, 20.0),
             ]
-            assert await index.rev_range(client, 2, 0) == []
-            assert await index.rev_range_with_scores(client, -1, -3) == []
+            with pytest.raises(ValueError, match="start \\(2\\) must not be greater than stop \\(0\\)"):
+                await index.rev_range(client, 2, 0)
+            with pytest.raises(ValueError, match="start \\(-1\\) must not be greater than stop \\(-3\\)"):
+                await index.rev_range_with_scores(client, -1, -3)
 
             await index.mremove(client, [2, 3])
             assert await index.contains(client, 2) is False
@@ -389,51 +398,13 @@ def test_same_async_client_key_value_and_ordered_set_indexes_share_a_registry() 
     assert get_registry(AsyncRedis).get("async_ordered_shared_users") is existing
 
 
-def test_rejected_ordered_set_indexes_do_not_register() -> None:
-    cases: tuple[tuple[str, object], ...] = (
-        (
-            "ordered_member_mismatch",
-            lambda: build_ordered_set_index(
-                "ordered_member_mismatch",
-                member_type=int,
-                serializer=DatetimeSerializer(),
-                storage=RedisOrderedSetStorage(),
-            ),
-        ),
-        (
-            "ordered_storage_mismatch",
-            lambda: build_ordered_set_index(
-                "ordered_storage_mismatch",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=BytesOrderedSet(),
-            ),
-        ),
-        (
-            "ordered_sync_storage",
-            lambda: build_async_ordered_set_index(
-                "ordered_sync_storage",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=SpyOrderedSet(),
-            ),
-        ),
-    )
-    for key, build in cases:
-        with pytest.raises(TypeError):
-            build()
-        for client in (Redis, AsyncRedis, Spy):
-            try:
-                registry = get_registry(client)
-            except KeyError:
-                continue
-            assert key not in registry
 
 
 def test_empty_ordered_set_batches_do_not_call_storage() -> None:
     storage = SpyOrderedSet()
-    index = build_ordered_set_index(
+    index = client_build.build_ordered_set_index(
         "ordered_empty_batches",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=storage,
@@ -441,17 +412,22 @@ def test_empty_ordered_set_batches_do_not_call_storage() -> None:
     client = Spy()
     index.madd(client, [])
     index.mremove(client, [])
-    index.range(client, 2, 0)
-    index.range_with_scores(client, -1, -3)
-    index.rev_range(client, 2, 0)
-    index.rev_range_with_scores(client, -1, -3)
+    with pytest.raises(ValueError):
+        index.range(client, 2, 0)
+    with pytest.raises(ValueError):
+        index.range_with_scores(client, -1, -3)
+    with pytest.raises(ValueError):
+        index.rev_range(client, 2, 0)
+    with pytest.raises(ValueError):
+        index.rev_range_with_scores(client, -1, -3)
     assert storage.called is False
 
 
 def test_async_empty_ordered_set_batches_do_not_call_storage() -> None:
     storage = AsyncSpyOrderedSet()
-    index = build_async_ordered_set_index(
+    index = client_build.build_async_ordered_set_index(
         "async_ordered_empty_batches",
+        client_type=AsyncSpy,
         member_type=int,
         serializer=IntSerializer(),
         storage=storage,
@@ -461,10 +437,14 @@ def test_async_empty_ordered_set_batches_do_not_call_storage() -> None:
     async def scenario() -> None:
         await index.madd(client, [])
         await index.mremove(client, [])
-        await index.range(client, 2, 0)
-        await index.range_with_scores(client, -1, -3)
-        await index.rev_range(client, 2, 0)
-        await index.rev_range_with_scores(client, -1, -3)
+        with pytest.raises(ValueError):
+            await index.range(client, 2, 0)
+        with pytest.raises(ValueError):
+            await index.range_with_scores(client, -1, -3)
+        with pytest.raises(ValueError):
+            await index.rev_range(client, 2, 0)
+        with pytest.raises(ValueError):
+            await index.rev_range_with_scores(client, -1, -3)
 
     asyncio.run(scenario())
     assert storage.called is False

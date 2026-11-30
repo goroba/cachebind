@@ -42,6 +42,7 @@ from cachebind.indexes import (
     build_set_index,
     build_trie_index,
     get_registry,
+    register_index,
 )
 from cachebind.etc.breadcrumbs import Breadcrumbs, ColonBreadcrumbs, NoopBreadcrumbs
 from cachebind.keepers import (
@@ -180,4 +181,5 @@ __all__ = [
     "build_set_index",
     "build_trie_index",
     "get_registry",
+    "register_index",
 ]

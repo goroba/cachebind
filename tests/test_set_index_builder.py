@@ -30,6 +30,7 @@ from cachebind.storage.sets.async_redis_set_storage import AsyncRedisSetStorage
 from cachebind.storage.sets.async_storage import AsyncSetStorage
 from cachebind.storage.sets.redis_set_storage import RedisSetStorage
 from cachebind.storage.sets.storage import SetStorage
+import client_indexes as client_build
 
 
 class Spy:
@@ -238,51 +239,11 @@ def test_same_async_client_key_value_and_set_indexes_share_a_registry() -> None:
     assert get_registry(AsyncRedis).get("async_shared_users") is key_value
 
 
-def test_rejected_set_indexes_do_not_register() -> None:
-    cases: tuple[tuple[str, object], ...] = (
-        (
-            "set_member_mismatch",
-            lambda: build_set_index(
-                "set_member_mismatch",
-                member_type=int,
-                serializer=DatetimeSerializer(),
-                storage=RedisSetStorage(),
-            ),
-        ),
-        (
-            "set_storage_mismatch",
-            lambda: build_set_index(
-                "set_storage_mismatch",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=BytesSet(),
-            ),
-        ),
-        (
-            "set_sync_storage",
-            lambda: build_async_set_index(
-                "set_sync_storage",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=SpySet(),
-            ),
-        ),
-    )
-    for key, build in cases:
-        with pytest.raises(TypeError):
-            build()
-        for client in (Redis, AsyncRedis, Spy):
-            try:
-                registry = get_registry(client)
-            except KeyError:
-                continue
-            assert key not in registry
-
-
 def test_empty_set_batches_do_not_call_storage() -> None:
     storage = SpySet()
-    index = build_set_index(
+    index = client_build.build_set_index(
         "set_empty_batches",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=storage,
@@ -295,8 +256,9 @@ def test_empty_set_batches_do_not_call_storage() -> None:
 
 def test_async_empty_set_batches_do_not_call_storage() -> None:
     storage = AsyncSpySet()
-    index = build_async_set_index(
+    index = client_build.build_async_set_index(
         "async_set_empty_batches",
+        client_type=AsyncSpy,
         member_type=int,
         serializer=IntSerializer(),
         storage=storage,

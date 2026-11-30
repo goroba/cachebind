@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Index registration is explicit: `build_*` constructs an instance and calls `register_index(client_type, name, index)`. Declarative index subclasses no longer auto-register via `__init_subclass__`.
+- Index builders no longer run build-time type checks; static generics on `build_*` are the contract.
+- `build_*` register indexes for `Redis` (sync) or `AsyncRedis` (async) only; use `register_index` for other client types.
+- Tag and lock keepers register against `Redis` / `AsyncRedis` like `build_*` (no `client_type` argument).
+- Ordered-set `range` helpers use `validate_range`; same-sign windows with `start > stop` raise `ValueError` instead of returning `[]`.
+- Recipe docs and `README.md` updated for explicit registration; removed `docs/architecture.md`.
+
+### Added
+
+- `register_index` exported from `cachebind` alongside `get_registry`.
+
+### Removed
+
+- `docs/architecture.md`.
+
 ## [1.5.1] - 2026-11-30
 
 ### Changed

@@ -3,15 +3,18 @@
 from cachebind.backends.redis.decode import decode
 
 
-def empty_range(start: int, stop: int) -> bool:
-    """Return whether this inclusive rank window has no members.
+def validate_range(start: int, stop: int) -> None:
+    """Reject an empty inclusive rank window.
 
     Both ends must be negative, or both non-negative, and ``start`` must be past
     ``stop``. Mixed signs depend on the length of the ordered set.
     """
     if (start >= 0) != (stop >= 0):
-        return False
-    return start > stop
+        return
+    if start > stop:
+        raise ValueError(
+            f"ordered-set range start ({start}) must not be greater than stop ({stop})"
+        )
 
 
 def member(value: object) -> str:

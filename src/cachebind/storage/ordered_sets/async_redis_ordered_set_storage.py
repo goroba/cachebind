@@ -10,7 +10,7 @@ from cachebind.backends.redis import (
     async_replace_key,
     async_swap_key,
     async_zset_windows,
-    empty_range,
+    validate_range,
     members_from_range,
     pairs_from_range,
     rank_value,
@@ -64,30 +64,26 @@ class AsyncRedisOrderedSetStorage(
         return rank_value(await client.zrank(name, member))
 
     async def range(self, client: AsyncRedis, name: str, start: int, stop: int) -> list[str]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return members_from_range(await client.zrange(name, start, stop))
 
     async def range_with_scores(
         self, client: AsyncRedis, name: str, start: int, stop: int
     ) -> list[tuple[str, float]]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return pairs_from_range(await client.zrange(name, start, stop, withscores=True))
 
     async def rev_rank(self, client: AsyncRedis, name: str, member: str) -> int | None:
         return rank_value(await client.zrevrank(name, member))
 
     async def rev_range(self, client: AsyncRedis, name: str, start: int, stop: int) -> list[str]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return members_from_range(await client.zrevrange(name, start, stop))
 
     async def rev_range_with_scores(
         self, client: AsyncRedis, name: str, start: int, stop: int
     ) -> list[tuple[str, float]]:
-        if empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         return pairs_from_range(await client.zrevrange(name, start, stop, withscores=True))
 
     async def snapshot(self, client: AsyncRedis, name: str) -> str:

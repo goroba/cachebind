@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from cachebind.indexes.base import Index
 
+_registries: dict[type, IndexRegistry] = {}
+
 
 class IndexRegistry:
     """Indexes that share one storage client type."""
@@ -36,3 +38,21 @@ class IndexRegistry:
 
     def __iter__(self) -> Iterator[str]:
         return iter(self._indexes)
+
+
+def register_index(client_type: type, name: str, index: Index) -> None:
+    """Register an index under ``name`` for this storage client type."""
+    registry = _registries.get(client_type)
+    if registry is None:
+        registry = IndexRegistry(client_type)
+        _registries[client_type] = registry
+    registry.set(name, index)
+
+
+def get_registry(client_type: type) -> IndexRegistry:
+    """Return the registry of indexes for this storage client type."""
+    try:
+        return _registries[client_type]
+    except KeyError:
+        name = client_type.__name__ if isinstance(client_type, type) else repr(client_type)
+        raise KeyError(f"no indexes registered for {name}") from None

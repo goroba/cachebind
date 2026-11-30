@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 
+from cachebind.etc.breadcrumbs import Breadcrumbs
 from cachebind.indexes.base import Index
 from cachebind.serializers.serializer import Serializer
-from cachebind.etc.breadcrumbs import Breadcrumbs, NoopBreadcrumbs
 from cachebind.storage.key_value.async_storage import AsyncKeyValueStorage
 from cachebind.storage.key_value.storage import KeyValueStorage
 
@@ -22,9 +22,32 @@ class KeyValueBase[ClientType, IdType: Hashable, ModelType, StorageType](Index):
 
     identifier: type[IdType]
     model: type[ModelType]
-    breadcrumbs: Breadcrumbs = NoopBreadcrumbs()
     serializer: Serializer[ModelType, StorageType]
     storage: (
         KeyValueStorage[ClientType, str, StorageType]
         | AsyncKeyValueStorage[ClientType, str, StorageType]
     )
+
+    def __init__(
+        self,
+        *,
+        key: str,
+        client_type: type,
+        identifier: type[IdType],
+        model: type[ModelType],
+        serializer: Serializer[ModelType, StorageType],
+        storage: (
+            KeyValueStorage[ClientType, str, StorageType]
+            | AsyncKeyValueStorage[ClientType, str, StorageType]
+        ),
+        breadcrumbs: Breadcrumbs | None = None,
+    ) -> None:
+        super().__init__(
+            key=key,
+            client_type=client_type,
+            serializer=serializer,
+            storage=storage,
+            breadcrumbs=breadcrumbs,
+        )
+        self.identifier = identifier
+        self.model = model

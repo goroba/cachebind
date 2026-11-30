@@ -2,50 +2,42 @@
 
 from __future__ import annotations
 
-from typing import ClassVar, Self
+import copy
+from typing import Any, Self
 
-from cachebind.indexes.registry import IndexRegistry
-
-_registries: dict[type, IndexRegistry] = {}
+from cachebind.etc.breadcrumbs import Breadcrumbs, NoopBreadcrumbs
 
 
 class Index:
-    """Storage key and the registry that records an index.
+    """Storage key, serializer, storage, and client type for one cache binding.
 
     Indexes that share a storage client type share one registry.
-    A subclass that defines ``key`` and ``client_type`` registers one instance.
+    Register instances with `register_index` or a `build_*` helper.
     """
 
     key: str
-    client_type: ClassVar[type]
+    client_type: type
+    serializer: Any
+    storage: Any
+    breadcrumbs: Breadcrumbs
 
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if "key" not in cls.__dict__:
-            return
-        key = cls.__dict__["key"]
-        if not isinstance(key, str):
-            raise TypeError(f"{cls.__name__} key must be str, got {type(key).__name__}")
-        client_type = getattr(cls, "client_type", None)
-        if not isinstance(client_type, type):
-            raise TypeError(f"{cls.__name__} must declare client_type as a class")
-        registry = _registries.get(client_type)
-        if registry is None:
-            registry = IndexRegistry(client_type)
-            _registries[client_type] = registry
-        registry.set(key, cls())
+    def __init__(
+        self,
+        *,
+        key: str,
+        client_type: type,
+        serializer: Any,
+        storage: Any,
+        breadcrumbs: Breadcrumbs | None = None,
+    ) -> None:
+        self.key = key
+        self.client_type = client_type
+        self.serializer = serializer
+        self.storage = storage
+        self.breadcrumbs = breadcrumbs if breadcrumbs is not None else NoopBreadcrumbs()
 
     def detach(self, key: str) -> Self:
         """Return an unregistered copy of this index bound to ``key``."""
-        clone = type(self)()
+        clone = copy.copy(self)
         clone.key = key
         return clone
-
-
-def get_registry(client_type: type) -> IndexRegistry:
-    """Return the registry of indexes for this storage client type."""
-    try:
-        return _registries[client_type]
-    except KeyError:
-        name = client_type.__name__ if isinstance(client_type, type) else repr(client_type)
-        raise KeyError(f"no indexes registered for {name}") from None

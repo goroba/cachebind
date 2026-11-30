@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 
+from cachebind.etc.breadcrumbs import Breadcrumbs
 from cachebind.indexes.base import Index
 from cachebind.serializers.serializer import Serializer
-from cachebind.etc.breadcrumbs import Breadcrumbs, NoopBreadcrumbs
 from cachebind.storage.tries.async_storage import AsyncTrieStorage
 from cachebind.storage.tries.storage import TrieStorage
 
@@ -20,6 +20,24 @@ class TrieBase[ClientType, MemberType, StorageType: Hashable](Index):
     """
 
     member: type[MemberType]
-    breadcrumbs: Breadcrumbs = NoopBreadcrumbs()
     serializer: Serializer[MemberType, StorageType]
     storage: TrieStorage[ClientType, StorageType] | AsyncTrieStorage[ClientType, StorageType]
+
+    def __init__(
+        self,
+        *,
+        key: str,
+        client_type: type,
+        member: type[MemberType],
+        serializer: Serializer[MemberType, StorageType],
+        storage: TrieStorage[ClientType, StorageType] | AsyncTrieStorage[ClientType, StorageType],
+        breadcrumbs: Breadcrumbs | None = None,
+    ) -> None:
+        super().__init__(
+            key=key,
+            client_type=client_type,
+            serializer=serializer,
+            storage=storage,
+            breadcrumbs=breadcrumbs,
+        )
+        self.member = member

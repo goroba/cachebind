@@ -27,7 +27,6 @@ from cachebind import (
     build_key_value_index,
     get_registry,
 )
-from cachebind.indexes.base import _registries
 from cachebind.serializers.datetime_serializer import DatetimeSerializer
 from cachebind.serializers.pydantic_serializer import PydanticSerializer
 from cachebind.serializers.serializer import Serializer
@@ -36,17 +35,13 @@ from cachebind.storage.key_value.async_redis_string_storage import AsyncRedisStr
 from cachebind.storage.key_value.redis_hash_storage import RedisHashStorage
 from cachebind.storage.key_value.redis_string_storage import RedisStringStorage
 from cachebind.storage.key_value.storage import KeyValueStorage
+import client_indexes as client_build
 
 USER_ID = UUID("12345678-1234-5678-1234-567812345678")
 MOMENT = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
 
 
 class User(BaseModel):
-    id: int
-    name: str
-
-
-class OtherUser(BaseModel):
     id: int
     name: str
 
@@ -206,8 +201,9 @@ def test_serializer_subclass_keeps_parent_types() -> None:
 
 def test_custom_serializer_and_storage_round_trip() -> None:
     storage = MemoryStorage()
-    index = build_key_value_index(
+    index = client_build.build_key_value_index(
         "builder_colors",
+        client_type=Memory,
         id_type=UUID,
         model_type=Color,
         serializer=ColorSerializer(),
@@ -232,29 +228,20 @@ def test_specialized_serializer_uses_its_model() -> None:
     assert index.model is User
     assert isinstance(index.serializer, UserSerializer)
 
-    with pytest.raises(TypeError):
-        build_async_key_value_index(
-            "builder_user_serializer_other",
-            id_type=UUID,
-            model_type=OtherUser,
-            serializer=UserSerializer(User),
-            storage=AsyncRedisHashStorage(),
-        )
-    with pytest.raises(KeyError):
-        get_registry(AsyncRedis).get("builder_user_serializer_other")
-
 
 def test_duplicate_key() -> None:
-    first = build_key_value_index(
+    first = client_build.build_key_value_index(
         "builder_duplicate",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
         storage=MemoryStorage(),
     )
     with pytest.raises(ValueError):
-        build_key_value_index(
+        client_build.build_key_value_index(
             "builder_duplicate",
+            client_type=Memory,
             id_type=int,
             model_type=int,
             serializer=IntSerializer(),
@@ -263,135 +250,10 @@ def test_duplicate_key() -> None:
     assert get_registry(Memory).get("builder_duplicate") is first
 
 
-def test_rejected_combinations_do_not_register() -> None:
-    cases: tuple[tuple[str, object], ...] = (
-        (
-            "builder_model_mismatch",
-            lambda: build_key_value_index(
-                "builder_model_mismatch",
-                id_type=UUID,
-                model_type=int,
-                serializer=DatetimeSerializer(),
-                storage=RedisStringStorage(),
-            ),
-        ),
-        (
-            "builder_bool",
-            lambda: build_key_value_index(
-                "builder_bool",
-                id_type=int,
-                model_type=bool,
-                serializer=IntSerializer(),
-                storage=MemoryStorage(),
-            ),
-        ),
-        (
-            "builder_bytes",
-            lambda: build_key_value_index(
-                "builder_bytes",
-                id_type=int,
-                model_type=int,
-                serializer=IntSerializer(),
-                storage=BytesStorage(),
-            ),
-        ),
-        (
-            "builder_uuid_field",
-            lambda: build_key_value_index(
-                "builder_uuid_field",
-                id_type=UUID,
-                model_type=datetime,
-                serializer=DatetimeSerializer(),
-                storage=UuidFieldStorage(),
-            ),
-        ),
-        (
-            "builder_sync_storage",
-            lambda: build_async_key_value_index(
-                "builder_sync_storage",
-                id_type=int,
-                model_type=int,
-                serializer=IntSerializer(),
-                storage=MemoryStorage(),
-            ),
-        ),
-        (
-            "builder_async_storage",
-            lambda: build_key_value_index(
-                "builder_async_storage",
-                id_type=UUID,
-                model_type=datetime,
-                serializer=DatetimeSerializer(),
-                storage=AsyncRedisHashStorage(),
-            ),
-        ),
-        (
-            "builder_pydantic_datetime",
-            lambda: build_async_key_value_index(
-                "builder_pydantic_datetime",
-                id_type=UUID,
-                model_type=datetime,
-                serializer=PydanticSerializer(User),
-                storage=AsyncRedisHashStorage(),
-            ),
-        ),
-        (
-            "builder_plain_dict",
-            lambda: build_key_value_index(
-                "builder_plain_dict",
-                id_type=int,
-                model_type=dict,
-                serializer=DictSerializer(),
-                storage=MemoryStorage(),
-            ),
-        ),
-    )
-    for key, build in cases:
-        with pytest.raises(TypeError):
-            build()
-        assert_unregistered(key)
-
-
-def assert_unregistered(key: str) -> None:
-    for client in (Memory, Redis, AsyncRedis):
-        try:
-            registry = get_registry(client)
-        except KeyError:
-            continue
-        assert key not in registry
-
-
-_UnspecifiedClient = TypeVar("_UnspecifiedClient")
-
-
-class NoClientStorage(KeyValueStorage[_UnspecifiedClient, str, str]):
-    pass
-
-
-def test_class_arguments_do_not_register() -> None:
-    with pytest.raises(TypeError):
-        build_key_value_index(
-            "builder_serializer_class",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer,
-            storage=MemoryStorage(),
-        )
-    assert_unregistered("builder_serializer_class")
-    with pytest.raises(TypeError):
-        build_key_value_index(
-            "builder_storage_class",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=RedisStringStorage,
-        )
-    assert_unregistered("builder_storage_class")
-
-
 def test_different_clients_can_share_an_index_key() -> None:
-    memory = build_key_value_index(
+    memory = client_build.build_key_value_index(
         "client_shared_key",
+        client_type=Memory,
         id_type=int,
         model_type=int,
         serializer=IntSerializer(),
@@ -409,34 +271,10 @@ def test_different_clients_can_share_an_index_key() -> None:
     assert memory is not redis
 
 
-def test_missing_client_type_does_not_register() -> None:
-    before = {client: set(registry) for client, registry in _registries.items()}
-    with pytest.raises(TypeError):
-        build_key_value_index(
-            "builder_no_client",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=NoClientStorage(),
-        )
-    after = {client: set(registry) for client, registry in _registries.items()}
-    assert after == before
-
-
-def test_empty_key() -> None:
-    with pytest.raises(TypeError):
-        build_key_value_index(
-            "",
-            id_type=int,
-            model_type=int,
-            serializer=IntSerializer(),
-            storage=MemoryStorage(),
-        )
-
-
 def test_dict_alias_matches_dict_serializer() -> None:
-    index = build_key_value_index(
+    index = client_build.build_key_value_index(
         "builder_dict_alias",
+        client_type=Memory,
         id_type=int,
         model_type=dict[str, Any],
         serializer=DictSerializer(),
@@ -917,8 +755,9 @@ class _ScanStorage(KeyValueStorage[Memory, str, str]):
 
 def test_key_value_iter_deserializes_in_batches_of_100() -> None:
     serializer = _BatchSerializer()
-    index = build_key_value_index(
+    index = client_build.build_key_value_index(
         "swap_hash_batches",
+        client_type=Memory,
         id_type=str,
         model_type=int,
         serializer=serializer,

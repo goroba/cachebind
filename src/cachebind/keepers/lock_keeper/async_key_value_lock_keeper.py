@@ -1,6 +1,5 @@
 """Asynchronous key-value lock keeper."""
 
-from cachebind.indexes._builder import storage_client_type
 from cachebind.keepers.lock_keeper._keys import DEFAULT_LOCK_KEEPER_NAME, lock_keeper_key
 from cachebind.keepers.lock_keeper._validators import (
     validate_lock_name,
@@ -22,9 +21,6 @@ class AsyncKeyValueLockKeeper[ClientType](AsyncLockKeeper[ClientType]):
     ) -> None:
         self.name = name
         self._storage = storage
-        self._client_type = storage_client_type(
-            "lock_keeper", type(storage), AsyncKeyValueStorage
-        )
 
     async def acquire(self, client: ClientType, lock: str, *, token: str, ttl: int) -> bool:
         validate_lock_name(lock)

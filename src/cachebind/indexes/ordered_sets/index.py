@@ -13,7 +13,8 @@ from cachebind.indexes.droppable import DroppableIndex
 from cachebind.indexes.evictable import EvictableIndex
 from cachebind.indexes.iterable import IterableIndex
 from cachebind.indexes.mergeable import MergeableIndex
-from cachebind.indexes.ordered_sets.base import OrderedSetBase, _empty_range
+from cachebind.backends.redis.ordered_set import validate_range
+from cachebind.indexes.ordered_sets.base import OrderedSetBase
 from cachebind.indexes.replaceable import ReplaceableIndex
 from cachebind.indexes.snapshotable import SnapshotableIndex
 from cachebind.indexes.updatable import UpdatableIndex
@@ -137,8 +138,7 @@ class OrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
         **kwargs,
     ) -> list[MemberType]:
         """Return members from ``start`` through ``stop``, both inclusive."""
-        if _empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         serializer = resolve_serializer(self.serializer, kwargs)
         raw = self.storage.range(client, self.key, start, stop)
         return serializer.mdeserialize(raw)
@@ -151,8 +151,7 @@ class OrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
         **kwargs,
     ) -> list[tuple[MemberType, float]]:
         """Return members and scores from ``start`` through ``stop``, both inclusive."""
-        if _empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         serializer = resolve_serializer(self.serializer, kwargs)
         raw = self.storage.range_with_scores(client, self.key, start, stop)
         members = serializer.mdeserialize([member for member, _score in raw])
@@ -176,8 +175,7 @@ class OrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
         **kwargs,
     ) -> list[MemberType]:
         """Return members from ``start`` through ``stop``, both inclusive, highest score first."""
-        if _empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         serializer = resolve_serializer(self.serializer, kwargs)
         raw = self.storage.rev_range(client, self.key, start, stop)
         return serializer.mdeserialize(raw)
@@ -190,8 +188,7 @@ class OrderedSetIndex[ClientType, MemberType, StorageType: Hashable](
         **kwargs,
     ) -> list[tuple[MemberType, float]]:
         """Return members and scores from ``start`` through ``stop``, highest score first."""
-        if _empty_range(start, stop):
-            return []
+        validate_range(start, stop)
         serializer = resolve_serializer(self.serializer, kwargs)
         raw = self.storage.rev_range_with_scores(client, self.key, start, stop)
         members = serializer.mdeserialize([member for member, _score in raw])

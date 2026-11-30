@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from cachebind.indexes.base import get_registry
+from cachebind.indexes.registry import get_registry
 
 if TYPE_CHECKING:
     from cachebind.indexes.base import Index

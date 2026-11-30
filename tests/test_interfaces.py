@@ -30,6 +30,7 @@ from cachebind import (
     SnapshotableStorage,
     TrieStorage,
     get_registry,
+    register_index,
 )
 
 
@@ -77,22 +78,25 @@ user_storage = UserStorage()
 async_user_storage = AsyncUserStorage()
 
 
-class UserIndex(KeyValueIndex):
-    identifier = int
-    model = int
-    serializer = IntSerializer()
-    key = "users"
-    client_type = UserClient
-    storage = user_storage
+user_index = KeyValueIndex(
+    key="users",
+    client_type=UserClient,
+    identifier=int,
+    model=int,
+    serializer=IntSerializer(),
+    storage=user_storage,
+)
+register_index(UserClient, "users", user_index)
 
-
-class AsyncUserIndex(AsyncKeyValueIndex):
-    identifier = int
-    model = int
-    serializer = IntSerializer()
-    key = "users"
-    client_type = AsyncUserClient
-    storage = async_user_storage
+async_user_index = AsyncKeyValueIndex(
+    key="users",
+    client_type=AsyncUserClient,
+    identifier=int,
+    model=int,
+    serializer=IntSerializer(),
+    storage=async_user_storage,
+)
+register_index(AsyncUserClient, "users", async_user_index)
 
 
 class IncompleteIndex:
@@ -103,8 +107,8 @@ class IncompleteIndex:
 def test_index_registry() -> None:
     index = get_registry(UserClient).get("users")
     async_index = get_registry(AsyncUserClient).get("users")
-    assert isinstance(index, UserIndex)
-    assert isinstance(async_index, AsyncUserIndex)
+    assert index is user_index
+    assert async_index is async_user_index
     assert isinstance(index, KeyValueIndex)
     assert isinstance(async_index, AsyncKeyValueIndex)
     assert index.storage is user_storage
@@ -134,8 +138,8 @@ class UnusedClient:
 
 
 def test_get_registry() -> None:
-    assert isinstance(get_registry(UserClient).get("users"), UserIndex)
-    assert isinstance(get_registry(AsyncUserClient).get("users"), AsyncUserIndex)
+    assert get_registry(UserClient).get("users") is user_index
+    assert get_registry(AsyncUserClient).get("users") is async_user_index
     with pytest.raises(KeyError, match="no index 'missing' registered for UserClient"):
         get_registry(UserClient).get("missing")
     with pytest.raises(KeyError, match="no index 'missing' registered for AsyncUserClient"):
@@ -149,21 +153,31 @@ def test_unknown_client_has_no_registry() -> None:
 
 def test_duplicate_index_key() -> None:
     with pytest.raises(ValueError):
-        class DuplicateUserIndex(KeyValueIndex):
-            identifier = int
-            model = int
-            serializer = IntSerializer()
-            key = "users"
-            client_type = UserClient
-            storage = UserStorage()
+        register_index(
+            UserClient,
+            "users",
+            KeyValueIndex(
+                key="users",
+                client_type=UserClient,
+                identifier=int,
+                model=int,
+                serializer=IntSerializer(),
+                storage=UserStorage(),
+            ),
+        )
     with pytest.raises(ValueError):
-        class DuplicateAsyncUserIndex(AsyncKeyValueIndex):
-            identifier = int
-            model = int
-            serializer = IntSerializer()
-            key = "users"
-            client_type = AsyncUserClient
-            storage = AsyncUserStorage()
+        register_index(
+            AsyncUserClient,
+            "users",
+            AsyncKeyValueIndex(
+                key="users",
+                client_type=AsyncUserClient,
+                identifier=int,
+                model=int,
+                serializer=IntSerializer(),
+                storage=AsyncUserStorage(),
+            ),
+        )
 
 
 class MemoryHash(

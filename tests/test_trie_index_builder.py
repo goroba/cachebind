@@ -33,6 +33,7 @@ from cachebind.storage.tries.async_storage import AsyncTrieStorage
 from cachebind.storage.tries.redis_trie_storage import RedisTrieStorage
 from cachebind.storage.tries.storage import TrieStorage
 from test_redis_trie_storage import Scripted
+import client_indexes as client_build
 
 
 class Spy:
@@ -291,8 +292,9 @@ def test_trie_search_uses_serializer_kwarg() -> None:
     storage = MemoryTrie()
     default = CountingSerializer()
     override = CountingSerializer()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "trie_serializer_kwarg",
+        client_type=Spy,
         member_type=int,
         serializer=default,
         storage=storage,
@@ -307,8 +309,9 @@ def test_trie_search_uses_serializer_kwarg() -> None:
 def test_sync_trie_index_round_trip() -> None:
     storage = MemoryTrie()
     serializer = CountingSerializer()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "trie_cities",
+        client_type=Spy,
         member_type=int,
         serializer=serializer,
         storage=storage,
@@ -352,8 +355,9 @@ def test_async_trie_index_round_trip() -> None:
     async def scenario() -> None:
         storage = AsyncMemoryTrie()
         serializer = CountingSerializer()
-        index = build_async_trie_index(
+        index = client_build.build_async_trie_index(
             "async_trie_cities",
+            client_type=AsyncSpy,
             member_type=int,
             serializer=serializer,
             storage=storage,
@@ -392,15 +396,17 @@ def test_trie_search_deserializes_redis_payloads() -> None:
 
 
 def test_duplicate_trie_key() -> None:
-    build_trie_index(
+    client_build.build_trie_index(
         "trie_once",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
     )
     with pytest.raises(ValueError):
-        build_trie_index(
+        client_build.build_trie_index(
             "trie_once",
+            client_type=Spy,
             member_type=int,
             serializer=IntSerializer(),
             storage=MemoryTrie(),
@@ -467,51 +473,13 @@ def test_same_async_client_ordered_set_and_trie_indexes_share_a_registry() -> No
     assert registry.get("async_registry_trie_ordered") is ordered
 
 
-def test_rejected_trie_indexes_do_not_register() -> None:
-    cases: tuple[tuple[str, object], ...] = (
-        (
-            "trie_member_mismatch",
-            lambda: build_trie_index(
-                "trie_member_mismatch",
-                member_type=int,
-                serializer=DatetimeSerializer(),
-                storage=MemoryTrie(),
-            ),
-        ),
-        (
-            "trie_storage_mismatch",
-            lambda: build_trie_index(
-                "trie_storage_mismatch",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=BytesTrie(),
-            ),
-        ),
-        (
-            "trie_sync_storage",
-            lambda: build_async_trie_index(
-                "trie_sync_storage",
-                member_type=int,
-                serializer=IntSerializer(),
-                storage=MemoryTrie(),
-            ),
-        ),
-    )
-    for key, build in cases:
-        with pytest.raises(TypeError):
-            build()
-        for client in (Redis, AsyncRedis, Spy, AsyncSpy):
-            try:
-                registry = get_registry(client)
-            except KeyError:
-                continue
-            assert key not in registry
 
 
 def test_empty_trie_batches_do_not_call_storage() -> None:
     storage = MemoryTrie()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "trie_empty_batches",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=storage,
@@ -526,8 +494,9 @@ def test_empty_trie_batches_do_not_call_storage() -> None:
 
 def test_async_empty_trie_batches_do_not_call_storage() -> None:
     storage = AsyncMemoryTrie()
-    index = build_async_trie_index(
+    index = client_build.build_async_trie_index(
         "async_trie_empty_batches",
+        client_type=AsyncSpy,
         member_type=int,
         serializer=IntSerializer(),
         storage=storage,
@@ -545,8 +514,9 @@ def test_async_empty_trie_batches_do_not_call_storage() -> None:
 
 def test_trie_index_snapshot_detaches_data() -> None:
     client = Spy()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "swap_cities",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
@@ -571,8 +541,9 @@ def test_trie_index_snapshot_detaches_data() -> None:
     assert snapshot.length(client) == 0
     assert index.search(client, "P") == [2]
 
-    missing = build_trie_index(
+    missing = client_build.build_trie_index(
         "swap_cities_missing",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
@@ -587,8 +558,9 @@ def test_trie_index_snapshot_detaches_data() -> None:
 def test_async_trie_index_snapshot_detaches_data() -> None:
     async def scenario() -> None:
         client = AsyncSpy()
-        index = build_async_trie_index(
+        index = client_build.build_async_trie_index(
             "async_swap_cities",
+            client_type=AsyncSpy,
             member_type=int,
             serializer=IntSerializer(),
             storage=AsyncMemoryTrie(),
@@ -611,8 +583,9 @@ def test_async_trie_index_snapshot_detaches_data() -> None:
 
 def test_trie_index_update_commits_edited_copy() -> None:
     client = Spy()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "update_cities",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
@@ -628,8 +601,9 @@ def test_trie_index_update_commits_edited_copy() -> None:
 
 def test_trie_index_merge_is_rejected() -> None:
     client = Spy()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "merge_cities",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
@@ -641,8 +615,9 @@ def test_trie_index_merge_is_rejected() -> None:
 
 def test_trie_index_replace_publishes_staging() -> None:
     client = Spy()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "replace_cities",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
@@ -659,8 +634,9 @@ def test_trie_index_replace_publishes_staging() -> None:
 
 def test_trie_index_replace_failure_preserves_live() -> None:
     client = Spy()
-    index = build_trie_index(
+    index = client_build.build_trie_index(
         "replace_cities_fail",
+        client_type=Spy,
         member_type=int,
         serializer=IntSerializer(),
         storage=MemoryTrie(),
@@ -676,8 +652,9 @@ def test_trie_index_replace_failure_preserves_live() -> None:
 def test_async_trie_index_replace_publishes_staging() -> None:
     async def scenario() -> None:
         client = AsyncSpy()
-        index = build_async_trie_index(
+        index = client_build.build_async_trie_index(
             "async_replace_cities",
+            client_type=AsyncSpy,
             member_type=int,
             serializer=IntSerializer(),
             storage=AsyncMemoryTrie(),

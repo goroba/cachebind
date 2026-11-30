@@ -3,6 +3,8 @@ from collections.abc import Mapping, Sequence
 
 import fakeredis
 import pytest
+from redis import Redis
+from redis.asyncio import Redis as AsyncRedis
 
 from cachebind import (
     AsyncLeasableKeyValueIndex,
@@ -150,15 +152,14 @@ def test_memory_storage_lease_get() -> None:
     class MemClient:
         pass
 
-    class MemIndex(KeyValueIndex):
-        identifier = int
-        model = int
-        serializer = IntSerializer()
-        key = "mem"
-        client_type = MemClient
-        storage = mem_storage
-
-    index = MemIndex()
+    index = KeyValueIndex(
+        key="mem",
+        client_type=MemClient,
+        identifier=int,
+        model=int,
+        serializer=IntSerializer(),
+        storage=mem_storage,
+    )
     client = MemClient()
     assert index.lease_get(client, 1, lambda: 5, lease_ttl=10) == 5
     assert index.get(client, 1) == 5
